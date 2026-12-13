@@ -124,11 +124,12 @@ code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size:
   </section>
 
   <section class="panel">
-    <h2>Runs</h2>
+    <h2>Results by configuration</h2>
+    <p class="muted" style="margin:4px 0 8px;font-size:0.85rem">Held-out gap to the original model at step 4000 (nats per token), mean and spread over seeds. Teacher loss is 3.631.</p>
     <div class="table-wrap" style="margin-top:8px">
       <table>
-        <thead><tr><th>run</th><th>layer</th><th>rules</th><th>steps</th><th>teacher params</th><th>fuzzy params</th><th>final gap</th><th>final CKA</th><th>state</th></tr></thead>
-        <tbody id="runs"></tbody>
+        <thead><tr><th>configuration</th><th>layers</th><th>rules</th><th>seeds</th><th>mean gap</th><th>sd</th><th>min</th><th>max</th><th>% of teacher</th><th>fuzzy params</th></tr></thead>
+        <tbody id="groups"></tbody>
       </table>
     </div>
   </section>
@@ -156,9 +157,9 @@ code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size:
   <section class="panel">
     <h2>Not yet run</h2>
     <ul class="plain" style="margin-top:8px">
-      <li><strong>ResNet-18 stage (goal 1).</strong> Weights and the ImageNet validation subset are downloaded and verified (5,000 images, 100 classes, 50 per class, from timm/mini-imagenet's test split). The label mapping to the 1,000-class ResNet head and the accuracy run are still to do.</li>
+      <li><strong>ResNet-18 stage (goal 1).</strong> Tabled at your request. Weights and a 5,000-image ImageNet validation subset (100 classes, 50 each) are on disk; the label mapping and accuracy run are not started.</li>
       <li><strong>End-to-end fine-tuning.</strong> The paper fine-tunes the whole target network with cross-entropy after matching. Not part of this stage.</li>
-      <li><strong>Seeds.</strong> This run is seed 0 only. Claims go to multiple seeds before they are reported.</li>
+      <li><strong>Other configurations at ten seeds.</strong> Layers 1 and 5 (4 rules) and the all-six 8-rule variant have single seeds only.</li>
     </ul>
   </section>
 </main>
@@ -256,10 +257,10 @@ function render(d) {
     { color: css("--accent"), points: ev.map(r => [r.step, r.train_mse_rel]) },
   ], { label: "relative MSE", dec: 3, y0: 0 });
 
-  document.getElementById("runs").replaceChildren(...(d.runs || []).map(r => {
+  document.getElementById("groups").replaceChildren(...(d.groups || []).map(g => {
     const tr = document.createElement("tr");
-    const cells = [r.name, r.layer, r.rules, `${r.step}/${r.total}`, r.teacher_mlp_params.toLocaleString(), r.fuzzy_params.toLocaleString(), fmt(r.final_gap), fmt(r.final_cka), r.state];
-    cells.forEach((c, i) => { const td = document.createElement("td"); td.textContent = c; if (i > 0 && i < 8) td.className = "num"; tr.appendChild(td); });
+    const cells = [g.config, g.layers, g.rules, g.n, fmt(g.mean, 4), g.sd === null ? "—" : fmt(g.sd, 4), fmt(g.min, 3), fmt(g.max, 3), g.pct.toFixed(1) + "%", g.fuzzy_params ? Number(g.fuzzy_params).toLocaleString() : "—"];
+    cells.forEach((c, i) => { const td = document.createElement("td"); td.textContent = c; if (i > 0) td.className = "num"; tr.appendChild(td); });
     return tr;
   }));
   document.getElementById("rows").replaceChildren(...rows.slice(-12).reverse().map(r => {

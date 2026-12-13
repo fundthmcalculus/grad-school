@@ -54,6 +54,39 @@ def run_summary(d: pathlib.Path) -> dict | None:
     )
 
 
+def groups() -> list[dict]:
+    """One row per configuration: seeds are grouped by stripping the -s<seed> suffix."""
+    import re
+    import statistics as st
+
+    buckets: dict[str, list[tuple[dict, dict]]] = {}
+    for d in sorted(RUNS.glob("*/")):
+        s = read_json(d / "summary.json")
+        cfg = read_json(d / "config.json")
+        if not s or s.get("state") != "done" or not cfg:
+            continue
+        buckets.setdefault(re.sub(r"-s\d+$", "", d.name), []).append((s, cfg))
+    out = []
+    for key, items in buckets.items():
+        gaps = [s["final"]["val_gap"] for s, _ in items]
+        teacher = items[0][0]["final"]["val_ce_teacher"]
+        cfg = items[0][1]
+        out.append(dict(
+            config=key,
+            layers=str(cfg.get("layer")),
+            rules=cfg.get("rules"),
+            n=len(gaps),
+            mean=st.mean(gaps),
+            sd=st.stdev(gaps) if len(gaps) > 1 else None,
+            min=min(gaps),
+            max=max(gaps),
+            pct=100 * st.mean(gaps) / teacher,
+            fuzzy_params=cfg.get("fuzzy_params"),
+        ))
+    out.sort(key=lambda g: (g["layers"] == "all", g["layers"], g["rules"] or 0, g["config"]))
+    return out
+
+
 def build(run: str | None) -> dict:
     runs = []
     for d in sorted(RUNS.glob("*/")):
@@ -76,6 +109,7 @@ def build(run: str | None) -> dict:
         baseCE=base,
         rows=rows,
         runs=runs,
+        groups=groups(),
     )
 
 
