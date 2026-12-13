@@ -1,2 +1,7 @@
 models/
 .venv/
+__pycache__/
+.pytest_cache/
+runs/**/*.pt
+runs/*.stdout
+dashboard.html

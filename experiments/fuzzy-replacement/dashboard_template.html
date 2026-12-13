@@ -1,0 +1,274 @@
+<!doctype html>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Fuzzy MLP Replacement</title>
+<style>
+/* Layout: a single column review page. Header with live status, then charts, the run table, and the method notes. */
+:root {
+  --bg: #f6f7f5;
+  --panel: #ffffff;
+  --fg: #1d2420;
+  --muted: #5d6963;
+  --rule: #d9dfdb;
+  --accent: #0f7a6b;
+  --teacher: #6b5b95;
+  --warn: #b35c00;
+  --good: #1d7a3a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111613;
+    --panel: #1a211e;
+    --fg: #e6ece8;
+    --muted: #97a39c;
+    --rule: #2c3732;
+    --accent: #4fc2ae;
+    --teacher: #b3a4e0;
+    --warn: #f0a050;
+    --good: #66d08a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111613;
+  --panel: #1a211e;
+  --fg: #e6ece8;
+  --muted: #97a39c;
+  --rule: #2c3732;
+  --accent: #4fc2ae;
+  --teacher: #b3a4e0;
+  --warn: #f0a050;
+  --good: #66d08a;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+main { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2 { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; text-wrap: balance; margin: 0; }
+h1 { font-size: 1.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; }
+.eyebrow { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.muted { color: var(--muted); }
+.mono, td.num { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; min-width: 0; }
+header.top { display: grid; gap: 12px; }
+.state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); }
+.dot.done { background: var(--good); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.kpi .value { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+ul.plain { margin: 0; padding-left: 18px; }
+ul.plain li { margin: 4px 0; }
+code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 0.85em; }
+@media (prefers-reduced-motion: no-preference) {
+  .bar > span { transition: width 0.4s ease; }
+}
+</style>
+
+<main>
+  <header class="top">
+    <div class="eyebrow">Stage 2 · Pythia-14M · staged activation matching</div>
+    <h1>Fuzzy MLP Replacement</h1>
+    <div class="panel">
+      <div class="state"><span class="dot" id="dot"></span><span id="state">loading</span><span class="muted" id="runname"></span></div>
+      <div style="margin-top:12px" class="bar"><span id="progress" style="width:0%"></span></div>
+      <div class="muted" style="margin-top:6px;font-size:0.85rem" id="progtext"></div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="charts">
+    <div class="panel chart">
+      <h2>Held-out cross-entropy</h2>
+      <p class="muted" style="margin:4px 0 8px;font-size:0.85rem">Next-token loss on TinyStories validation, nats per token. Lower is better.</p>
+      <div id="chart-ce"></div>
+      <div class="legend"><span><i style="background:var(--teacher)"></i>original MLP (teacher)</span><span><i style="background:var(--accent)"></i>fuzzy replacement</span></div>
+    </div>
+    <div class="panel chart">
+      <h2>Gap to teacher</h2>
+      <p class="muted" style="margin:4px 0 8px;font-size:0.85rem">Fuzzy minus teacher, nats per token. Zero means the replacement is lossless on this slice.</p>
+      <div id="chart-gap"></div>
+    </div>
+    <div class="panel chart">
+      <h2>Activation match (training batches)</h2>
+      <p class="muted" style="margin:4px 0 8px;font-size:0.85rem">Linear CKA between fuzzy and original MLP outputs, higher is better. Mean over the logging window.</p>
+      <div id="chart-cka"></div>
+    </div>
+    <div class="panel chart">
+      <h2>Relative MSE (training batches)</h2>
+      <p class="muted" style="margin:4px 0 8px;font-size:0.85rem">Mean squared error over mean squared teacher output. Lower is better.</p>
+      <div id="chart-mse"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Runs</h2>
+    <div class="table-wrap" style="margin-top:8px">
+      <table>
+        <thead><tr><th>run</th><th>layer</th><th>rules</th><th>steps</th><th>teacher params</th><th>fuzzy params</th><th>final gap</th><th>final CKA</th><th>state</th></tr></thead>
+        <tbody id="runs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Last logged evaluations</h2>
+    <div class="table-wrap" style="margin-top:8px">
+      <table>
+        <thead><tr><th>step</th><th>CE teacher</th><th>CE fuzzy</th><th>gap</th><th>train CKA</th><th>train MSE rel</th><th>elapsed s</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>What this stage does</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li>The model is frozen. One MLP block (<code>layers[L].mlp</code>) is replaced by a TSK fuzzy block: <code>K</code> Gaussian rules, normalized firing strengths, and a linear consequent per rule.</li>
+      <li>Training matches the original MLP's outputs on the same tokens, using the paper's objective: <code>1 − linear CKA</code> plus a relative MSE. The replacement never sees the next-token label.</li>
+      <li>Every 100 steps the fuzzy block is spliced in and held-out cross-entropy is measured against the original model on the same windows.</li>
+      <li>Reference: Subramaniam et al., <em>Network of Theseus (Like the ship)</em>, arXiv:2512.04198. The paper replaces components with ordinary networks; the fuzzy block here is our own choice.</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>Not yet run</h2>
+    <ul class="plain" style="margin-top:8px">
+      <li><strong>ResNet-18 stage (goal 1).</strong> Weights are downloaded and verified. No image dataset is on this machine yet; a CIFAR-10 or ImageNet validation subset needs your approval before download.</li>
+      <li><strong>End-to-end fine-tuning.</strong> The paper fine-tunes the whole target network with cross-entropy after matching. Not part of this stage.</li>
+      <li><strong>Seeds.</strong> This run is seed 0 only. Claims go to multiple seeds before they are reported.</li>
+    </ul>
+  </section>
+</main>
+
+<script id="data" type="application/json">/*DATA*/null</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent || "null");
+const NS = "http://www.w3.org/2000/svg";
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (x, d = 4) => (x === null || x === undefined || Number.isNaN(x)) ? "—" : Number(x).toFixed(d);
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+
+function lineChart(target, series, opts = {}) {
+  const W = 520, H = 220, m = { l: 52, r: 12, t: 10, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const pts = series.flatMap(s => s.points).filter(p => p[1] !== null && p[1] !== undefined && !Number.isNaN(p[1]));
+  if (!pts.length) { target.textContent = "no data yet"; target.className = "muted"; return; }
+  const xs = pts.map(p => p[0]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs);
+  if (x1 === x0) x1 = x0 + 1;
+  let ys = pts.map(p => p[1]);
+  let y0 = opts.y0 ?? Math.min(...ys), y1 = opts.y1 ?? Math.max(...ys);
+  if (y1 === y0) { y1 = y0 + 1e-3; }
+  const pad = (y1 - y0) * 0.08; y0 -= pad; y1 += pad;
+  const X = x => m.l + (x - x0) / (x1 - x0) * pw;
+  const Y = y => m.t + (1 - (y - y0) / (y1 - y0)) * ph;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.label || "chart" });
+  for (let i = 0; i <= 4; i++) {
+    const yv = y0 + (y1 - y0) * i / 4, yy = Y(yv);
+    svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: css("--rule"), "stroke-width": 1 }));
+    svg.appendChild(el("text", { x: m.l - 6, y: yy + 4, "text-anchor": "end", fill: css("--muted"), "font-size": 11, "font-family": "JetBrains Mono, monospace" }, yv.toFixed(opts.dec ?? 3)));
+  }
+  for (let i = 0; i <= 4; i++) {
+    const xv = x0 + (x1 - x0) * i / 4;
+    svg.appendChild(el("text", { x: X(xv), y: H - 8, "text-anchor": "middle", fill: css("--muted"), "font-size": 11, "font-family": "JetBrains Mono, monospace" }, Math.round(xv)));
+  }
+  for (const s of series) {
+    const pp = s.points.filter(p => p[1] !== null && p[1] !== undefined);
+    if (pp.length > 1) {
+      svg.appendChild(el("polyline", { points: pp.map(p => `${X(p[0])},${Y(p[1])}`).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-dasharray": s.dash || "" }));
+    }
+    if (pp.length) {
+      const last = pp[pp.length - 1];
+      svg.appendChild(el("circle", { cx: X(last[0]), cy: Y(last[1]), r: 3.5, fill: s.color }));
+    }
+  }
+  target.replaceChildren(svg);
+}
+
+function render(d) {
+  const st = d.status || {};
+  const rows = d.rows || [];
+  const last = rows.length ? rows[rows.length - 1] : null;
+  const done = st.state === "done";
+  document.getElementById("dot").classList.toggle("done", done);
+  document.getElementById("state").textContent = st.state || "not started";
+  document.getElementById("runname").textContent = st.name ? "· " + st.name : "";
+  const total = st.total || (d.config && d.config.steps) || 0;
+  const step = st.step || 0;
+  const pct = total ? Math.min(100, 100 * step / total) : 0;
+  document.getElementById("progress").style.width = pct.toFixed(1) + "%";
+  document.getElementById("progtext").textContent = `${step} / ${total} steps${st.updated ? " · updated " + st.updated : ""}`;
+
+  const k = [
+    ["Teacher CE", fmt(d.baseCE)],
+    ["Fuzzy CE", fmt(last && last.val_ce_fuzzy)],
+    ["Gap", fmt(last && last.val_gap)],
+    ["Train CKA", fmt(last && last.train_cka, 4)],
+    ["Fuzzy params", d.config ? d.config.fuzzy_params.toLocaleString() : "—"],
+    ["Teacher MLP params", d.config ? d.config.teacher_mlp_params.toLocaleString() : "—"],
+  ];
+  document.getElementById("kpis").replaceChildren(...k.map(([l, v]) => {
+    const div = document.createElement("div"); div.className = "kpi";
+    div.innerHTML = `<div class="label"></div><div class="value mono"></div>`;
+    div.children[0].textContent = l; div.children[1].textContent = v; return div;
+  }));
+
+  const ev = rows.filter(r => r.val_ce_fuzzy !== null && r.val_ce_fuzzy !== undefined);
+  lineChart(document.getElementById("chart-ce"), [
+    { color: css("--teacher"), dash: "5 4", points: rows.map(r => [r.step, r.val_ce_teacher]) },
+    { color: css("--accent"), points: ev.map(r => [r.step, r.val_ce_fuzzy]) },
+  ], { label: "held-out cross-entropy", dec: 2 });
+  lineChart(document.getElementById("chart-gap"), [
+    { color: css("--warn"), points: ev.map(r => [r.step, r.val_gap]) },
+  ], { label: "gap to teacher", dec: 3 });
+  lineChart(document.getElementById("chart-cka"), [
+    { color: css("--good"), points: ev.map(r => [r.step, r.train_cka]) },
+  ], { label: "linear CKA", dec: 3, y1: 1 });
+  lineChart(document.getElementById("chart-mse"), [
+    { color: css("--accent"), points: ev.map(r => [r.step, r.train_mse_rel]) },
+  ], { label: "relative MSE", dec: 3, y0: 0 });
+
+  document.getElementById("runs").replaceChildren(...(d.runs || []).map(r => {
+    const tr = document.createElement("tr");
+    const cells = [r.name, r.layer, r.rules, `${r.step}/${r.total}`, r.teacher_mlp_params.toLocaleString(), r.fuzzy_params.toLocaleString(), fmt(r.final_gap), fmt(r.final_cka), r.state];
+    cells.forEach((c, i) => { const td = document.createElement("td"); td.textContent = c; if (i > 0 && i < 8) td.className = "num"; tr.appendChild(td); });
+    return tr;
+  }));
+  document.getElementById("rows").replaceChildren(...rows.slice(-12).reverse().map(r => {
+    const tr = document.createElement("tr");
+    const cells = [r.step, fmt(r.val_ce_teacher), fmt(r.val_ce_fuzzy), fmt(r.val_gap), fmt(r.train_cka), fmt(r.train_mse_rel), r.elapsed !== undefined ? fmt(r.elapsed, 1) : "—"];
+    cells.forEach((c, i) => { const td = document.createElement("td"); td.textContent = c; td.className = "num"; tr.appendChild(td); });
+    return tr;
+  }));
+}
+
+try { render(D || {}); } catch (e) { document.body.insertAdjacentHTML("afterbegin", "<p style='padding:16px;color:var(--warn)'>Could not render snapshot: " + String(e) + "</p>"); }
+</script>
