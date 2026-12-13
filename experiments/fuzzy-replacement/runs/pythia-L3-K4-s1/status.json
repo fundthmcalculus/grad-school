@@ -1,0 +1,19 @@
+{
+  "state": "done",
+  "step": 4000,
+  "total": 4000,
+  "name": "pythia-L3-K4-s1",
+  "val_ce_teacher": 3.631009101867676,
+  "last": {
+    "step": 4000,
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.7004619240760803,
+    "val_gap": 0.06945282220840454,
+    "train_cka": 0.9783042877912521,
+    "train_mse_rel": 0.04895212814211845,
+    "train_loss": 0.07064784087240696,
+    "lr": 0.0,
+    "elapsed": 54.9
+  },
+  "updated": "2026-12-13T11:33:07"
+}

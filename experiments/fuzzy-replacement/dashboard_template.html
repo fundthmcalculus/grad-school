@@ -156,7 +156,7 @@ code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size:
   <section class="panel">
     <h2>Not yet run</h2>
     <ul class="plain" style="margin-top:8px">
-      <li><strong>ResNet-18 stage (goal 1).</strong> Weights are downloaded and verified. No image dataset is on this machine yet; a CIFAR-10 or ImageNet validation subset needs your approval before download.</li>
+      <li><strong>ResNet-18 stage (goal 1).</strong> Weights and the ImageNet validation subset are downloaded and verified (5,000 images, 100 classes, 50 per class, from timm/mini-imagenet's test split). The label mapping to the 1,000-class ResNet head and the accuracy run are still to do.</li>
       <li><strong>End-to-end fine-tuning.</strong> The paper fine-tunes the whole target network with cross-entropy after matching. Not part of this stage.</li>
       <li><strong>Seeds.</strong> This run is seed 0 only. Claims go to multiple seeds before they are reported.</li>
     </ul>

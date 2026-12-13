@@ -1,0 +1,21 @@
+{
+  "layer": 3,
+  "rules": 4,
+  "steps": 4000,
+  "batch": 8,
+  "ctx": 256,
+  "lr": 0.001,
+  "train_chars": 4000000,
+  "valid_chars": 400000,
+  "eval_every": 100,
+  "eval_windows": 32,
+  "seed": 8,
+  "name": "pythia-L3-K4-s8",
+  "device": "mps",
+  "d_model": 128,
+  "teacher_mlp_params": 131712,
+  "fuzzy_params": 66564,
+  "train_windows": 3871,
+  "val_windows": 32,
+  "model": "EleutherAI/pythia-14m @ cf967c0a9a04383db6f7b1108d86b2962634b4ac"
+}

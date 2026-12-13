@@ -1,0 +1,19 @@
+{
+  "name": "pythia-L3-K8-s3",
+  "state": "done",
+  "total": 4000,
+  "final": {
+    "step": 4000,
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.6713908314704895,
+    "val_gap": 0.04038172960281372,
+    "train_cka": 0.9859290099143982,
+    "train_mse_rel": 0.0327102187089622,
+    "train_loss": 0.04678120873868465,
+    "lr": 0.0,
+    "elapsed": 47.1
+  },
+  "teacher_mlp_params": 131712,
+  "fuzzy_params": 133128,
+  "note": "held-out CE on first 32 windows of 400000-char validation slice, ctx 256"
+}

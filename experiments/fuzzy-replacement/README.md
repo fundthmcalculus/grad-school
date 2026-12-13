@@ -56,6 +56,61 @@ Readings, with the seed-0 caveat:
 
 None of these four runs was pre-registered, and each is a single seed. The ranking above describes seed 0 only. (A separate 40-step smoke run checked that the pipeline works; its output was deleted and is not reported.)
 
+## Pre-registered predictions: multi-seed check of the two best configurations (registered 2026-12-13, before any new run)
+
+Scope: L3-K4 and L3-K8, seeds 0–9 (ten seeds, the repo protocol), same settings as above. Scored on the held-out gap at step 4000.
+
+1. **L3-K4 mean gap lies between 0.05 and 0.09 nats** (60%).
+2. **L3-K8 mean gap is below L3-K4 mean gap** (90%), and between 0.4× and 0.8× of it (55%).
+3. **Seed standard deviation of the L3-K4 gap is below 0.02 nats** (70%).
+4. **No seed has a gap above 0.12 nats for L3-K4** (75%).
+
+Scoring rule: a prediction is "right" only if the stated interval holds on the ten-seed mean (or on every seed, for 4). Results go in the README whichever way they fall.
+
+## Pre-registered predictions: all six MLPs replaced (registered before any run of `multi_stage.py`)
+
+Scope: every MLP in Pythia-14M (layers 0–5) replaced by a K = 4 TSK Gaussian block; attention is not replaced. Two schedules, seed 0, 2000 steps per block:
+
+- **progressive** (the paper's default): block t is trained with blocks 0..t−1 already spliced in; its target is the original MLP applied to the input the replaced prefix produces.
+- **independent**: every block is trained on the original model's inputs and spliced in at the end.
+
+1. **Full progressive replacement has a held-out gap below 0.5 nats** (65%).
+2. **The full-replacement gap is larger than the single-layer L3-K4 gap of 0.068** (85%): errors compound across layers.
+3. **Progressive has a smaller full-replacement gap than independent** (60%), because each block sees the inputs it will actually receive.
+
+## Results: ten-seed check (seeds 0–9), and all six MLPs replaced
+
+**Ten seeds, held-out gap at step 4000 (nats/token; teacher 3.631):**
+
+| config | mean gap | sd | min | max | mean train CKA |
+|---|---|---|---|---|---|
+| L3-K4 | 0.0698 | 0.0035 | 0.0661 | 0.0781 | 0.9785 |
+| L3-K8 | 0.0423 | 0.0022 | 0.0402 | 0.0464 | 0.9857 |
+
+Scoring of the pre-registered predictions: **all four held.**
+1. L3-K4 mean gap 0.0698, inside [0.05, 0.09]. ✔
+2. L3-K8 mean gap 0.0423 is below L3-K4, and 0.61× of it, inside [0.4, 0.8]. ✔
+3. L3-K4 seed sd 0.0035, below 0.02. ✔
+4. Largest L3-K4 seed gap 0.078, below 0.12. ✔
+
+The single-seed numbers in the sweep table above fall within these ranges (seed 0 gave 0.0684 and 0.0415). Seed-to-seed variation is small next to the difference between configurations.
+
+**All six MLPs replaced (K = 4, seed 0, 2,000 steps per block; attention untouched; 12,000 steps total):**
+
+| schedule | held-out gap (nats) | % of teacher |
+|---|---|---|
+| progressive | 0.7208 | 19.9% |
+| independent | 0.7743 | 21.3% |
+
+Progressive gap by block: 0.20 after block 0, 0.31 after 1, 0.47 after 2, 0.53 after 3, 0.61 after 4, 0.72 after 5.
+
+Scoring of the all-layer predictions: 1 wrong, 2 right, 3 right.
+1. Progressive gap below 0.5: **wrong** (0.72). The gap passes 0.5 at block 2.
+2. Larger than the single-layer L3-K4 gap of 0.068: **right**.
+3. Progressive below independent: **right**, by 0.05 nats on one seed. That is not enough to claim the schedule matters; it needs seeds.
+
+Reading: replacing one block costs about 2%, and replacing all six costs about 20%. The loss compounds across blocks, so the single-block result does not extrapolate linearly to full replacement.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
