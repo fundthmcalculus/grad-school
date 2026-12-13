@@ -1,0 +1,15 @@
+[project]
+name = "fuzzy-replacement"
+version = "0.1.0"
+description = "Fuzzy layer replacement (Network of Theseus-style staged distillation) for a ResNet and Pythia-14M"
+requires-python = ">=3.11"
+dependencies = [
+  "torch",
+  "torchvision",
+  "transformers>=4.40",
+  "safetensors",
+  "numpy",
+]
+
+[tool.uv]
+package = false
