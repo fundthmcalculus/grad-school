@@ -126,6 +126,10 @@ code { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size:
   <section class="panel">
     <h2>Results by configuration</h2>
     <p class="muted" style="margin:4px 0 8px;font-size:0.85rem">Held-out gap to the original model at step 4000 (nats per token), mean and spread over seeds. Teacher loss is 3.631.</p>
+    <div class="panel chart" style="margin-bottom:12px">
+      <div id="chart-groups"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>one block replaced</span><span><i style="background:var(--warn)"></i>all six MLPs replaced</span><span>dot = mean, line = min to max over seeds; log scale</span></div>
+    </div>
     <div class="table-wrap" style="margin-top:8px">
       <table>
         <thead><tr><th>configuration</th><th>layers</th><th>rules</th><th>seeds</th><th>mean gap</th><th>sd</th><th>min</th><th>max</th><th>% of teacher</th><th>fuzzy params</th></tr></thead>
@@ -214,6 +218,34 @@ function lineChart(target, series, opts = {}) {
   target.replaceChildren(svg);
 }
 
+function rangeChart(target, groups) {
+  if (!groups.length) { target.textContent = "no configurations yet"; target.className = "muted"; return; }
+  const W = 560, rowH = 36, m = { l: 118, r: 58, t: 8, b: 30 };
+  const H = m.t + m.b + rowH * groups.length;
+  const pw = W - m.l - m.r;
+  const lo = 0.03, hi = 1.0;
+  const X = v => m.l + (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * pw;
+  const mono = "JetBrains Mono, ui-monospace, monospace";
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "mean held-out gap by configuration, log scale with seed range" });
+  for (const v of [0.03, 0.1, 0.3, 1]) {
+    const x = X(v);
+    svg.appendChild(el("line", { x1: x, x2: x, y1: m.t, y2: H - m.b, stroke: css("--rule"), "stroke-width": 1 }));
+    svg.appendChild(el("text", { x, y: H - 10, "text-anchor": "middle", fill: css("--muted"), "font-size": 11, "font-family": mono }, String(v)));
+  }
+  groups.forEach((g, i) => {
+    const y = m.t + rowH * i + rowH / 2;
+    const color = g.layers === "all" ? css("--warn") : css("--accent");
+    svg.appendChild(el("text", { x: m.l - 10, y: y + 4, "text-anchor": "end", fill: css("--fg"), "font-size": 12, "font-family": mono }, g.config.replace("pythia-", "")));
+    svg.appendChild(el("line", { x1: X(g.min), x2: X(g.max), y1: y, y2: y, stroke: color, "stroke-width": 2, "stroke-linecap": "round" }));
+    for (const v of [g.min, g.max]) {
+      svg.appendChild(el("line", { x1: X(v), x2: X(v), y1: y - 5, y2: y + 5, stroke: color, "stroke-width": 2 }));
+    }
+    svg.appendChild(el("circle", { cx: X(g.mean), cy: y, r: 5, fill: color }));
+    svg.appendChild(el("text", { x: X(g.max) + 9, y: y + 4, "text-anchor": "start", fill: css("--muted"), "font-size": 11, "font-family": mono }, fmt(g.mean, 3)));
+  });
+  target.replaceChildren(svg);
+}
+
 function render(d) {
   const st = d.status || {};
   const rows = d.rows || [];
@@ -257,6 +289,7 @@ function render(d) {
     { color: css("--accent"), points: ev.map(r => [r.step, r.train_mse_rel]) },
   ], { label: "relative MSE", dec: 3, y0: 0 });
 
+  rangeChart(document.getElementById("chart-groups"), d.groups || []);
   document.getElementById("groups").replaceChildren(...(d.groups || []).map(g => {
     const tr = document.createElement("tr");
     const cells = [g.config, g.layers, g.rules, g.n, fmt(g.mean, 4), g.sd === null ? "—" : fmt(g.sd, 4), fmt(g.min, 3), fmt(g.max, 3), g.pct.toFixed(1) + "%", g.fuzzy_params ? Number(g.fuzzy_params).toLocaleString() : "—"];
