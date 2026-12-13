@@ -1,0 +1,17 @@
+{
+  "state": "done",
+  "step": 12000,
+  "total": 12000,
+  "name": "pythia-all-ind-K4-s5",
+  "val_ce_teacher": 3.631009101867676,
+  "last": {
+    "step": 12000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 4.4087700843811035,
+    "val_gap": 0.7777609825134277,
+    "elapsed": 113.5
+  },
+  "updated": "2026-12-13T12:24:28"
+}

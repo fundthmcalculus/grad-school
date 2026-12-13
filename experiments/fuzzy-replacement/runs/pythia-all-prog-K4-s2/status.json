@@ -1,0 +1,17 @@
+{
+  "state": "done",
+  "step": 12000,
+  "total": 12000,
+  "name": "pythia-all-prog-K4-s2",
+  "val_ce_teacher": 3.631009101867676,
+  "last": {
+    "step": 12000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 4.337794184684753,
+    "val_gap": 0.7067850828170776,
+    "elapsed": 186.4
+  },
+  "updated": "2026-12-13T12:18:16"
+}

@@ -109,6 +109,17 @@ Scoring of the all-layer predictions: 1 wrong, 2 right, 3 right.
 2. Larger than the single-layer L3-K4 gap of 0.068: **right**.
 3. Progressive below independent: **right**, by 0.05 nats on one seed. That is not enough to claim the schedule matters; it needs seeds.
 
+**All six MLPs replaced, ten seeds (0–9; K = 4; 12,000 steps each):**
+
+| schedule | mean gap | sd | min | max | % of teacher (mean) |
+|---|---|---|---|---|---|
+| progressive | 0.7006 | 0.0158 | 0.678 | 0.721 | 19.3% |
+| independent | 0.7787 | 0.0210 | 0.744 | 0.805 | 21.4% |
+
+Paired by seed, progressive is lower on 10 of 10 seeds, by 0.05–0.10 nats (mean 0.078). The seed spreads do not overlap, so the schedule difference is not a seed effect at this sample size. Progressive is the default for a reason here.
+
+Ten-seed runs use `run_all_seeds.sh`. The independent runs were first written under a mistyped name (`pythia-all-inde-K4-s*`), which was renamed to `pythia-all-ind-K4-s*` after the sweep finished; their contents are unchanged.
+
 Reading: replacing one block costs about 2%, and replacing all six costs about 20%. The loss compounds across blocks, so the single-block result does not extrapolate linearly to full replacement.
 
 ## Caveats

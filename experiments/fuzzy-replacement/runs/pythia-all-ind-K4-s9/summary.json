@@ -1,0 +1,26 @@
+{
+  "name": "pythia-all-ind-K4-s9",
+  "state": "done",
+  "total": 12000,
+  "final": {
+    "step": 12000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 4.3888702392578125,
+    "val_gap": 0.7578611373901367,
+    "elapsed": 113.4
+  },
+  "teacher_mlp_params": 790272,
+  "fuzzy_params": 399384,
+  "schedule": "independent",
+  "layers_replaced": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "note": "all listed MLPs replaced; attention untouched; held-out CE on the same windows as pythia_stage.py"
+}
