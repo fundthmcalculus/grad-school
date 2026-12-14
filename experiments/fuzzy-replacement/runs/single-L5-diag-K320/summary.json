@@ -1,0 +1,21 @@
+{
+  "name": "single-L5-diag-K320",
+  "state": "done",
+  "total": 4000,
+  "final": {
+    "step": 4000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 4.10406219959259,
+    "val_gap": 0.47305309772491455,
+    "elapsed": 100.8
+  },
+  "teacher_mlp_params": 131712,
+  "fuzzy_params": 123200,
+  "schedule": "progressive",
+  "layers_replaced": [
+    5
+  ],
+  "note": "all listed MLPs replaced; attention untouched; held-out CE on the same windows as pythia_stage.py"
+}

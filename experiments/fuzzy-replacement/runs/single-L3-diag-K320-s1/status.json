@@ -1,0 +1,9 @@
+{
+  "state": "running",
+  "step": 0,
+  "total": 4000,
+  "name": "single-L3-diag-K320-s1",
+  "val_ce_teacher": 3.631009101867676,
+  "last": null,
+  "updated": "2026-12-14T09:27:20"
+}

@@ -1,0 +1,1 @@
+{"step": 0, "stage": "none", "layer": "none", "val_ce_teacher": 3.631009101867676, "val_ce_fuzzy": null, "val_gap": null, "train_cka": null, "train_mse_rel": null, "train_loss": null, "lr": 0.001, "elapsed": 0.0}

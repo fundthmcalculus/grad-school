@@ -1,0 +1,21 @@
+{
+  "name": "single-L1-dense-K8",
+  "state": "done",
+  "total": 4000,
+  "final": {
+    "step": 4000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.7115595936775208,
+    "val_gap": 0.08055049180984497,
+    "elapsed": 34.3
+  },
+  "teacher_mlp_params": 131712,
+  "fuzzy_params": 133128,
+  "schedule": "progressive",
+  "layers_replaced": [
+    1
+  ],
+  "note": "all listed MLPs replaced; attention untouched; held-out CE on the same windows as pythia_stage.py"
+}

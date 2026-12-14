@@ -233,6 +233,37 @@ Scoring:
 
 Reading. A single diagonal block is already about four times worse than a dense block at the same budget (0.17 vs 0.04). So the diagonal form has a capacity cost on its own, and this is not only a compounding effect. The all-six gap of 4.46 is much larger than six single-block costs added together (roughly 6 × 0.17 ≈ 1.0), so errors also compound across blocks, and more than additively. Both explanations hold to some degree. Single-block tests on the other layers, and a ten-seed check on this block, are the next steps if this line is pursued.
 
+## Pre-registered predictions: single-block diagonal at layers 1 and 5 (registered before the run)
+
+Same settings as the layer 3 single-block test: one block, seed 0, 4000 steps. Each layer gets a diagonal K=320 (0.94×) run and a dense K=8 (1.01×) run at the same budget, so the comparison is matched within each layer. Layer 3 reference (seed 0): diagonal 0.168, dense K=8 ten-seed mean 0.042.
+
+1. **Diagonal K=320 gap is larger at layer 1 than at layer 3 (0.168)** (60%).
+2. **Diagonal K=320 gap is smaller at layer 5 than at layer 1** (55%).
+3. **Dense K=8 is below diagonal K=320 at both layers 1 and 5** (85%).
+
+**Results (seed 0, single block, 4000 steps, budget 0.94× diagonal vs 1.01× dense):**
+
+| layer | diagonal K=320 gap | dense K=8 gap | diagonal ÷ dense |
+|---|---|---|---|
+| 1 | 0.157 | 0.081 | 1.9× |
+| 3 | 0.168 | 0.042 (ten-seed mean) | ~4× |
+| 5 | 0.473 | 0.061 | 7.7× |
+
+Scoring:
+1. Diagonal at layer 1 (0.157) is **below** layer 3 (0.168), not above: **wrong**.
+2. Diagonal at layer 5 (0.473) is **above** layer 1 (0.157), not below: **wrong**.
+3. Dense K=8 is below diagonal K=320 at both layers 1 and 5: **right**.
+
+Reading. The diagonal penalty depends on depth. It is small at layer 1 and grows sharply at layer 5, the last block before the output head. Dense consequents show no such penalty (0.04 to 0.08 at every layer tested). So the diagonal form is not uniformly weaker: it fails where the output has to be most precise. I have not measured per-layer contributions to the all-six diagonal gap, so the link between this and the all-six result is unverified. Layers 0, 2 and 4 are untested.
+
+## Pre-registered predictions: ten-seed check, single-block diagonal K=320 at layer 3 (registered before the run)
+
+Seeds 1–9 (seed 0 exists: 0.168). Same settings: one block, progressive, 4000 steps.
+
+1. **Ten-seed mean gap between 0.12 and 0.22 nats** (60%).
+2. **Seed standard deviation below 0.03 nats** (70%).
+3. **Ten-seed mean above the dense K=8 ten-seed mean (0.042)** (90%).
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
