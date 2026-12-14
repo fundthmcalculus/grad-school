@@ -1,0 +1,153 @@
+{
+  "teacher_top1": 0.8823999762535095,
+  "stages": [
+    {
+      "stage": 1,
+      "block": 7,
+      "name": "layer4.1",
+      "params": 4728834,
+      "teacher_branch_params": 4718592,
+      "held_branch_cka": 0.7557561993598938,
+      "held_branch_rel_mse": 0.5183693766593933,
+      "top1": 0.8367999792098999,
+      "drop_vs_teacher": 0.04559999704360962,
+      "agreement_with_teacher": 0.885200023651123,
+      "replaced": [
+        7
+      ]
+    },
+    {
+      "stage": 2,
+      "block": 6,
+      "name": "layer4.0",
+      "params": 2364930,
+      "teacher_branch_params": 3538944,
+      "held_branch_cka": 0.8468700647354126,
+      "held_branch_rel_mse": 0.35233473777770996,
+      "top1": 0.7775999903678894,
+      "drop_vs_teacher": 0.10479998588562012,
+      "agreement_with_teacher": 0.8127999901771545,
+      "replaced": [
+        6,
+        7
+      ]
+    },
+    {
+      "stage": 3,
+      "block": 5,
+      "name": "layer3.1",
+      "params": 1184770,
+      "teacher_branch_params": 1179648,
+      "held_branch_cka": 0.7670026421546936,
+      "held_branch_rel_mse": 0.2102060168981552,
+      "top1": 0.7383999824523926,
+      "drop_vs_teacher": 0.14399999380111694,
+      "agreement_with_teacher": 0.7616000175476074,
+      "replaced": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "stage": 4,
+      "block": 4,
+      "name": "layer3.0",
+      "params": 592642,
+      "teacher_branch_params": 884736,
+      "held_branch_cka": 0.8126892447471619,
+      "held_branch_rel_mse": 0.320806086063385,
+      "top1": 0.6019999980926514,
+      "drop_vs_teacher": 0.28039997816085815,
+      "agreement_with_teacher": 0.618399977684021,
+      "replaced": [
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "stage": 5,
+      "block": 3,
+      "name": "layer2.1",
+      "params": 297474,
+      "teacher_branch_params": 294912,
+      "held_branch_cka": 0.7521980404853821,
+      "held_branch_rel_mse": 0.237370103597641,
+      "top1": 0.5091999769210815,
+      "drop_vs_teacher": 0.373199999332428,
+      "agreement_with_teacher": 0.5235999822616577,
+      "replaced": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "stage": 6,
+      "block": 2,
+      "name": "layer2.0",
+      "params": 148866,
+      "teacher_branch_params": 221184,
+      "held_branch_cka": 0.7631015181541443,
+      "held_branch_rel_mse": 0.34960827231407166,
+      "top1": 0.29280000925064087,
+      "drop_vs_teacher": 0.5895999670028687,
+      "agreement_with_teacher": 0.303600013256073,
+      "replaced": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "stage": 7,
+      "block": 1,
+      "name": "layer1.1",
+      "params": 75010,
+      "teacher_branch_params": 73728,
+      "held_branch_cka": 0.7893092632293701,
+      "held_branch_rel_mse": 0.22233211994171143,
+      "top1": 0.28839999437332153,
+      "drop_vs_teacher": 0.593999981880188,
+      "agreement_with_teacher": 0.2964000105857849,
+      "replaced": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "stage": 8,
+      "block": 0,
+      "name": "layer1.0",
+      "params": 75010,
+      "teacher_branch_params": 73728,
+      "held_branch_cka": 0.9197631478309631,
+      "held_branch_rel_mse": 0.13044403493404388,
+      "top1": 0.2168000042438507,
+      "drop_vs_teacher": 0.6655999720096588,
+      "agreement_with_teacher": 0.22040000557899475,
+      "replaced": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ]
+}

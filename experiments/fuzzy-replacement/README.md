@@ -349,6 +349,41 @@ Reading. This test cannot show a benefit from fuzziness, and the miss is why. Th
 
 Limitations. The fit and held-out halves come from the same downloaded test split. Fitting uses only teacher logits, but the images are shared. A cleaner version would fit on ImageNet training images (a train shard of `timm/mini-imagenet` is about 485 MB and needs approval). Results are one seed.
 
+## Pre-registered predictions: sequential back-to-front replacement of ResNet-18 blocks (registered before the run)
+
+Scope. The eight BasicBlocks, replaced one per stage from the end (`layer4.1`) back to the start (`layer1.0`). Each replacement is a TSK block over the 3×3 patch around each position (9·C_in inputs, C_out outputs, dense consequents, K = 2, about parameter-matched to the block's residual branch). The block's shortcut (identity or downsample) is kept. Linear parts stay: conv1 and bn1 at inference, average pooling, and the restricted 100-class head. The ReLU and max-pool have no parameters and are kept as-is. Fitting uses teacher activations only (the input to each block is the teacher's prefix, so targets do not depend on later replacements), with the teacher's residual branch as the target. Same 25/25 fit/test split as the head test; teacher held-out top-1 0.8824.
+
+Predictions:
+1. **After all eight blocks are replaced, held-out top-1 is within 2 points of the teacher** (≤ 0.862) (45%).
+2. **After the first stage (`layer4.1`), top-1 is within 1 point of the teacher** (≥ 0.872) (65%).
+3. **Each block's held-out branch CKA is at least 0.95** (60%).
+4. **Accuracy drops non-monotonically but overall**: the final stage has the lowest top-1 (60%).
+
+**Results (seed 0, K = 2, 1500 steps per block; teacher top-1 0.8824):**
+
+| stage | block | fuzzy params / teacher branch | held branch CKA | held rel. MSE | top-1 | agreement |
+|---|---|---|---|---|---|---|
+| 1 | layer4.1 | 4.73M / 4.72M | 0.756 | 0.518 | 0.837 | 0.885 |
+| 2 | layer4.0 | 2.36M / 3.54M | 0.847 | 0.352 | 0.778 | 0.813 |
+| 3 | layer3.1 | 1.18M / 1.18M | 0.767 | 0.210 | 0.738 | 0.762 |
+| 4 | layer3.0 | 0.59M / 0.88M | 0.813 | 0.321 | 0.602 | 0.618 |
+| 5 | layer2.1 | 0.30M / 0.29M | 0.752 | 0.237 | 0.509 | 0.524 |
+| 6 | layer2.0 | 0.15M / 0.22M | 0.763 | 0.350 | 0.293 | 0.304 |
+| 7 | layer1.1 | 0.08M / 0.07M | 0.789 | 0.222 | 0.288 | 0.296 |
+| 8 | layer1.0 | 0.08M / 0.07M | 0.920 | 0.130 | 0.217 | 0.220 |
+
+Scoring:
+1. Final top-1 within 2 points of the teacher (≥ 0.862): final 0.217. **Missed.**
+2. After stage 1, top-1 within 1 point (≥ 0.872): 0.837. **Missed.**
+3. Every block's held branch CKA ≥ 0.95: range 0.75–0.92. **Missed.**
+4. Final stage has the lowest top-1: 0.217 is the minimum. **Held.**
+
+Reading. The method fails as configured. The main problem is the fit: each block's branch is approximated poorly (CKA 0.75–0.92, relative MSE 0.13–0.52), and the errors compound. Accuracy falls at every stage, not gradually. Stage 1 alone already costs 4.6 points, and the first block fitted to clean inputs is the one that breaks down when later stages see its output.
+
+Possible causes, not yet tested: (a) K = 2 is too few rules to represent a nonlinear residual branch over 4,608-dimensional patch inputs, so the TSK block reduces close to a single linear patch map; (b) 1,500 steps on 4,096 tokens per step is too little for the larger blocks; (c) the back-to-front order means a block's targets never see upstream error, so the fit is never corrected during training. The next test should separate (a) and (b) on one block, layer4.1, with K = 8 and longer training.
+
+Limitations. Held-out and fit halves come from the same test split. One seed. The branch parameter count for layer4 blocks is approximately count-matched, but these are dense consequents over 9·C inputs, so the affine part alone is large.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
