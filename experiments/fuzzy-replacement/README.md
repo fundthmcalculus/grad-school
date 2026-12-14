@@ -264,6 +264,8 @@ Seeds 1–9 (seed 0 exists: 0.168). Same settings: one block, progressive, 4000 
 2. **Seed standard deviation below 0.03 nats** (70%).
 3. **Ten-seed mean above the dense K=8 ten-seed mean (0.042)** (90%).
 
+**Result (seeds 0–9):** mean gap **0.1672**, sd 0.0035, range 0.161–0.173. Per seed: 0.168, 0.170, 0.169, 0.164, 0.161, 0.173, 0.164, 0.169, 0.167, 0.168. Scoring: 1 **held** (0.167 is inside 0.12–0.22), 2 **held** (sd 0.0035), 3 **held** (0.167 against 0.042). The single-block diagonal penalty at layer 3 is real and stable across seeds, not a seed effect.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.

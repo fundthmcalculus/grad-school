@@ -19,7 +19,7 @@
   "steps": 4000,
   "d_model": 128,
   "teacher_mlp_params": 131712,
-  "fuzzy_params": null,
+  "fuzzy_params": 123200,
   "layers_replaced": [
     3
   ],

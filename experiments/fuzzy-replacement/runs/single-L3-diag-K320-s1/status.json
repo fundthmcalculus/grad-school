@@ -1,9 +1,17 @@
 {
-  "state": "running",
-  "step": 0,
+  "state": "done",
+  "step": 4000,
   "total": 4000,
   "name": "single-L3-diag-K320-s1",
   "val_ce_teacher": 3.631009101867676,
-  "last": null,
-  "updated": "2026-12-14T09:27:20"
+  "last": {
+    "step": 4000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.800598382949829,
+    "val_gap": 0.16958928108215332,
+    "elapsed": 100.7
+  },
+  "updated": "2026-12-14T09:29:01"
 }
