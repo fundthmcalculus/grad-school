@@ -49,6 +49,15 @@ def test_parameter_counts_match_formulas():
     assert n_params(TSKFuzzyFFN(d, d, K, consequent="diag")) == K * (2 * d + d + 1)
 
 
+def test_partition_holds_for_each_membership():
+    for kind in ["gaussian", "cauchy", "bell"]:
+        torch.manual_seed(0)
+        m = TSKFuzzyFFN(16, 16, n_rules=6, membership=kind)
+        w = m.membership_weights(torch.randn(4, 9, 16) * 3)
+        assert torch.allclose(w.sum(-1), torch.ones(4, 9), atol=1e-5), kind
+        assert torch.isfinite(w).all(), kind
+
+
 def test_shape_and_gradients_all_forms():
     for kind in ["dense", "lowrank", "diag"]:
         torch.manual_seed(0)

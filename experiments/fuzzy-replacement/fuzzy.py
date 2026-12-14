@@ -33,10 +33,14 @@ class TSKFuzzyFFN(nn.Module):
         consequent: str = "dense",
         rank: int = 8,
         init_scale: float = 0.02,
+        membership: str = "gaussian",
     ) -> None:
         super().__init__()
         if consequent not in {"dense", "lowrank", "diag"}:
             raise ValueError(f"unknown consequent {consequent!r}")
+        if membership not in {"gaussian", "cauchy", "bell"}:
+            raise ValueError(f"unknown membership {membership!r}")
+        self.membership = membership
         if consequent == "diag" and d_in != d_out:
             raise ValueError("diagonal consequent needs d_in == d_out")
         self.d_in = d_in
@@ -48,6 +52,9 @@ class TSKFuzzyFFN(nn.Module):
         self.centers = nn.Parameter(torch.randn(n_rules, d_in))
         # One width per rule, initialised so that a typical squared distance (~2 d) is inside the membership.
         self.log_sigma = nn.Parameter(torch.full((n_rules,), 0.5 * math.log(d_in)))
+        if membership == "bell":
+            # Generalized bell shape exponent per rule, kept positive through abs() + floor in the forward pass.
+            self.bell_b = nn.Parameter(torch.ones(n_rules))
         # Consequent bias, one vector per rule.
         self.b = nn.Parameter(torch.zeros(n_rules, d_out))
         if consequent == "dense":
@@ -65,7 +72,16 @@ class TSKFuzzyFFN(nn.Module):
         flat = x.reshape(-1, self.d_in)
         # squared distances (N, K)
         d2 = torch.cdist(flat, self.centers).pow(2)
-        log_fire = -d2 / (2.0 * torch.exp(2.0 * self.log_sigma))
+        s2 = torch.exp(2.0 * self.log_sigma)
+        u = d2 / s2  # scaled squared distance (N, K)
+        if self.membership == "gaussian":
+            log_fire = -u / 2.0
+        elif self.membership == "cauchy":
+            log_fire = -torch.log1p(u)
+        else:  # generalized bell: 1 / (1 + u^b)
+            b = self.bell_b.abs() + 0.1
+            log_fire = -torch.log1p(torch.exp(b * torch.log(u.clamp_min(1e-12))))
+        # Softmax over log-firing values is f_k / sum_j f_j for any membership f, so the partition holds.
         wbar = torch.softmax(log_fire, dim=-1)
         return wbar.reshape(*x.shape[:-1], self.n_rules)
 

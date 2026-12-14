@@ -1,0 +1,17 @@
+{
+  "state": "done",
+  "step": 4000,
+  "total": 4000,
+  "name": "single-L3-K8-bell",
+  "val_ce_teacher": 3.631009101867676,
+  "last": {
+    "step": 4000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.687041163444519,
+    "val_gap": 0.05603206157684326,
+    "elapsed": 45.2
+  },
+  "updated": "2026-12-14T13:14:26"
+}

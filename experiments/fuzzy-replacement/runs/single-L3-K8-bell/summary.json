@@ -1,0 +1,21 @@
+{
+  "name": "single-L3-K8-bell",
+  "state": "done",
+  "total": 4000,
+  "final": {
+    "step": 4000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.687041163444519,
+    "val_gap": 0.05603206157684326,
+    "elapsed": 45.2
+  },
+  "teacher_mlp_params": 131712,
+  "fuzzy_params": 133136,
+  "schedule": "progressive",
+  "layers_replaced": [
+    3
+  ],
+  "note": "all listed MLPs replaced; attention untouched; held-out CE on the same windows as pythia_stage.py"
+}

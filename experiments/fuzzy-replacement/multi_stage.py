@@ -42,6 +42,7 @@ def main() -> None:
     ap.add_argument("--rules", type=int, default=4)
     ap.add_argument("--consequent", choices=["dense", "lowrank", "diag"], default="dense")
     ap.add_argument("--rank", type=int, default=8, help="rank of the low-rank consequent (ignored otherwise)")
+    ap.add_argument("--membership", choices=["gaussian", "cauchy", "bell"], default="gaussian")
     ap.add_argument("--steps-per-layer", type=int, default=2000)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--ctx", type=int, default=256)
@@ -100,7 +101,8 @@ def main() -> None:
     t0 = time.time()
     gstep = 0
     for t in layers:
-        fz = TSKFuzzyFFN(d, d, n_rules=args.rules, consequent=args.consequent, rank=args.rank).to(device)
+        fz = TSKFuzzyFFN(d, d, n_rules=args.rules, consequent=args.consequent, rank=args.rank,
+                         membership=args.membership).to(device)
         fuzzy_params = sum(p.numel() for p in fz.parameters())
         opt = torch.optim.AdamW(fz.parameters(), lr=args.lr, weight_decay=0.0)
         sched = torch.optim.lr_scheduler.LambdaLR(

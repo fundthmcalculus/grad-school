@@ -266,6 +266,33 @@ Seeds 1–9 (seed 0 exists: 0.168). Same settings: one block, progressive, 4000 
 
 **Result (seeds 0–9):** mean gap **0.1672**, sd 0.0035, range 0.161–0.173. Per seed: 0.168, 0.170, 0.169, 0.164, 0.161, 0.173, 0.164, 0.169, 0.167, 0.168. Scoring: 1 **held** (0.167 is inside 0.12–0.22), 2 **held** (sd 0.0035), 3 **held** (0.167 against 0.042). The single-block diagonal penalty at layer 3 is real and stable across seeds, not a seed effect.
 
+## Pre-registered predictions: membership functions, single block (registered before the run)
+
+Membership types (all normalized through the same softmax partition, dense consequent, K = 8):
+- **gaussian** (current): log f = −u/2, with u the squared distance scaled by σ².
+- **cauchy** (heavy tails): log f = −log(1 + u).
+- **bell** (generalized, learned shape b per rule): log f = −log(1 + u^b).
+
+Test: layer 3, seed 0, 4000 steps, against the Gaussian reference 0.0415 (seed 0; ten-seed mean 0.042).
+
+1. **Cauchy is within 0.01 of Gaussian** (gap ≤ 0.052) (45%).
+2. **Bell beats Gaussian by at least 0.005** (gap ≤ 0.036) (40%).
+3. **At least one alternative beats Gaussian** (30%).
+
+Any membership that beats Gaussian by 0.005 or more gets ten seeds on the single block, then the all-six check, before it is reported.
+
+**Results (layer 3, K = 8, seed 0, 4000 steps):**
+
+| membership | params | gap | vs Gaussian |
+|---|---|---|---|
+| gaussian (reference, seed 0) | 133,128 | 0.0415 | — |
+| cauchy | 133,128 | 0.0625 | +0.021 (worse) |
+| bell (learned shape) | 133,136 | 0.0560 | +0.015 (worse) |
+
+Scoring: 1 (Cauchy within 0.01) **missed**, Cauchy is 0.021 worse. 2 (bell beats Gaussian by 0.005) **missed**, bell is 0.015 worse. 3 (at least one alternative wins) **missed**.
+
+Reading. On this block, the Gaussian membership is the best of the three. Heavier tails (Cauchy) and a learned bell shape both lose accuracy, so the extra flexibility does not help here. The result is a single seed, so it does not rule out a small difference, but the gaps are large relative to the seed spread seen for Gaussian (sd 0.002). No alternative is carried forward. Gaussian stays the default.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.

@@ -1,0 +1,30 @@
+{
+  "layers": "3",
+  "schedule": "progressive",
+  "rules": 8,
+  "consequent": "dense",
+  "rank": 8,
+  "membership": "bell",
+  "steps_per_layer": 4000,
+  "batch": 8,
+  "ctx": 256,
+  "lr": 0.001,
+  "train_chars": 4000000,
+  "valid_chars": 400000,
+  "eval_every": 250,
+  "eval_windows": 32,
+  "seed": 0,
+  "name": "single-L3-K8-bell",
+  "device": "mps",
+  "layer": "all",
+  "steps": 4000,
+  "d_model": 128,
+  "teacher_mlp_params": 131712,
+  "fuzzy_params": 133136,
+  "layers_replaced": [
+    3
+  ],
+  "train_windows": 3871,
+  "val_windows": 32,
+  "model": "EleutherAI/pythia-14m @ cf967c0a9a04383db6f7b1108d86b2962634b4ac"
+}
