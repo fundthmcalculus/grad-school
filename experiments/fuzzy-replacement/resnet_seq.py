@@ -96,6 +96,10 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--name", default="resnet-seq")
+    ap.add_argument("--blocks", type=int, nargs="+", default=None,
+                    help="block indices (0..7) to replace, in this order; overrides --order")
+    ap.add_argument("--rules-map", nargs="+", default=[],
+                    help="per-block rule overrides as idx:K, e.g. 7:8")
     ap.add_argument("--order", choices=["back", "front"], default="back",
                     help="back: layer4.1 first (previous run); front: layer1.0 first (progressive forward)")
     args = ap.parse_args()
@@ -163,10 +167,14 @@ def main() -> None:
                   fit=int(len(fit_idx)), test=int(len(test_idx)))
     (out / "config.json").write_text(json.dumps(config, indent=2))
 
-    order = list(range(n - 1, -1, -1)) if args.order == "back" else list(range(n))
+    if args.blocks is not None:
+        order = list(args.blocks)
+    else:
+        order = list(range(n - 1, -1, -1)) if args.order == "back" else list(range(n))
+    rules_for = {int(k): int(v) for k, v in (kv.split(":") for kv in args.rules_map)}
     for stage_no, idx in enumerate(order, start=1):
         tb = teacher_blocks[idx]
-        fb = FuzzyBlock(tb, rules=args.rules).to(device)
+        fb = FuzzyBlock(tb, rules=rules_for.get(idx, args.rules)).to(device)
         fb.fuzzy.train()
         n_params = sum(p.numel() for p in fb.fuzzy.parameters())
         teacher_params = sum(p.numel() for p in tb.conv1.parameters()) + sum(p.numel() for p in tb.conv2.parameters())

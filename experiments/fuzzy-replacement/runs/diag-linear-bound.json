@@ -1,0 +1,7 @@
+{
+  "block": "layer4.1",
+  "linear_patch_map_held_cka": 0.7517101168632507,
+  "linear_patch_map_held_rel_mse": 0.4855917990207672,
+  "fit_tokens": 60000,
+  "held_tokens": 12544
+}

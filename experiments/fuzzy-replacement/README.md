@@ -414,6 +414,41 @@ Scoring:
 
 Reading. Ordering does not fix the problem. The progressive fit was supposed to let each block correct upstream error, but per-block fits stay at CKA 0.81–0.92 with relative MSE 0.13–0.27, and the errors still compound. The two orders end within 5 points of each other. The per-block fit quality is the common bottleneck, so the next test should address fit capacity and training length (K = 8, longer training) on one block, before any further ordering comparison.
 
+## Pre-registered predictions: layer4.1 at K = 8, individual and progressive (registered before the run)
+
+Reference individual K = 2 (layer4.1 alone, rest teacher; the back-to-front stage 1): held CKA 0.756, top-1 0.837.
+Reference progressive K = 2 (front-to-back stage 8, layer4.1 last after the K = 2 prefix): held CKA 0.887, top-1 0.167.
+
+- **Individual**: layer4.1 alone at K = 8 (rest teacher).
+- **Progressive**: layers 1.0–4.0 replaced at K = 2 in front-to-back order, then layer4.1 at K = 8. This retrains the prefix, so it is a fresh run of the same stack.
+
+Predictions:
+1. **Individual K = 8 held branch CKA is at least 0.95** (40%).
+2. **Individual K = 8 top-1 is at least 0.87** (50%).
+3. **Progressive K = 8 top-1 is at least 0.2** (about 0.03 above the K = 2 reference) (40%).
+4. **K = 8 raises held branch CKA over K = 2 by at least 0.03 in both cases** (55%).
+
+**Results (seed 0, 1500 steps; layer4.1 at K = 8):**
+
+| case | K (layer4.1) | params (layer4.1) | held branch CKA | held rel. MSE | top-1 |
+|---|---|---|---|---|---|
+| individual | 2 (reference) | 4.7M | 0.756 | 0.518 | 0.837 |
+| individual | **8** | 18.9M | **0.756** | 0.516 | **0.833** |
+| progressive | 2 (reference) | 4.7M | 0.887 | 0.249 | 0.167 |
+| progressive | **8** | 18.9M | **0.888** | 0.244 | **0.169** |
+
+The progressive K=2 reference is the front-to-back stage 8. The progressive rerun reproduces its first seven stages exactly, which confirms the run is deterministic.
+
+Scoring:
+1. Individual K=8 CKA ≥ 0.95: 0.756. **Missed.**
+2. Individual K=8 top-1 ≥ 0.87: 0.833. **Missed.**
+3. Progressive K=8 top-1 ≥ 0.2: 0.169. **Missed.**
+4. K=8 raises CKA by ≥ 0.03 in both cases: +0.000 individual, +0.001 progressive. **Missed.**
+
+**Linear bound (`diag_linear_bound.py`).** The best linear map from the 3×3 patch to layer4.1's teacher branch, fitted by ridge regression on the same fit half, reaches held CKA 0.752 and relative MSE 0.486. The TSK block reaches 0.756 and 0.52 at K=2, and 0.756 and 0.52 at K=8. So the fuzzy block on this layer performs at the level of a single linear patch map, and adding rules does not change that.
+
+Reading. The failure is not capacity. Eight times more rules leaves the fit where it was, so the membership partition is not separating the inputs in a useful way. The most likely cause is that the Gaussian memberships over 4,608-dimensional patch inputs are close to uniform, so every rule contributes about the same linear map. That is a hypothesis; I have not measured the membership weights. Testing it would mean checking the spread of the normalized weights across inputs for a trained block, and it is the natural next step.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.

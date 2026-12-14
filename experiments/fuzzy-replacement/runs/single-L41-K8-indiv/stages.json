@@ -1,0 +1,20 @@
+{
+  "teacher_top1": 0.8823999762535095,
+  "stages": [
+    {
+      "stage": 1,
+      "block": 7,
+      "name": "layer4.1",
+      "params": 18915336,
+      "teacher_branch_params": 4718592,
+      "held_branch_cka": 0.7558262944221497,
+      "held_branch_rel_mse": 0.5159950852394104,
+      "top1": 0.8327999711036682,
+      "drop_vs_teacher": 0.04960000514984131,
+      "agreement_with_teacher": 0.8827999830245972,
+      "replaced": [
+        7
+      ]
+    }
+  ]
+}
