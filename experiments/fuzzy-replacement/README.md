@@ -293,6 +293,31 @@ Scoring: 1 (Cauchy within 0.01) **missed**, Cauchy is 0.021 worse. 2 (bell beats
 
 Reading. On this block, the Gaussian membership is the best of the three. Heavier tails (Cauchy) and a learned bell shape both lose accuracy, so the extra flexibility does not help here. The result is a single seed, so it does not rule out a small difference, but the gaps are large relative to the seed spread seen for Gaussian (sd 0.002). No alternative is carried forward. Gaussian stays the default.
 
+## Pre-registered predictions: end-to-end fine-tuning, progressive K = 8 checkpoints (registered before the run)
+
+Post-step to the count-matched all-six run. The six spliced blocks come from `runs/pythia-all-prog-K8/` (seed 0). Every parameter is trained with next-token cross-entropy on TinyStories training text, AdamW, lr 3e-5 with cosine decay, batch 8 × 256, 2,000 steps. Held-out windows are the same 32 as the matching runs. Control: the original model, same schedule, gap measured against the fixed original teacher.
+
+0. **Sanity: before training, the spliced model's gap is 0.521 (±0.005)**, reproducing the matching run (99%). If not, the checkpoint loading is wrong and no training result is reported.
+1. **After fine-tuning, the fuzzy model's gap is below 0.2 nats** (50%).
+2. **The control's held-out CE falls by at least 0.02 nats** (TinyStories adaptation alone) (55%).
+3. **The fuzzy model's gap at the final step is below its gap at step 250** (85%).
+
+**Results (seed 0, 2,000 steps, lr 3e-5 cosine; held-out CE on the same 32 windows):**
+
+| step | fuzzy model | control (original model fine-tuned) | gap vs control |
+|---|---|---|---|
+| 0 | 4.152 | 3.631 (fixed original, no training) | 0.521 |
+| 250 | 2.991 | 2.690 | 0.301 |
+| 2000 | 2.658 | 2.449 | **0.209** |
+
+Scoring:
+0. Sanity: the spliced model starts at gap 0.5209, reproducing the matching run. **Held.**
+1. Fine-tuned fuzzy gap below 0.2: the correct baseline is the fine-tuned control, and the gap there is 0.209. **Missed by 0.009.** (Against the fixed teacher the gap is negative, −0.97, which says nothing about the replacement, because the teacher itself adapted to TinyStories. My prediction used the wrong baseline and I should have said so when registering it.)
+2. Control's held-out CE falls by at least 0.02: it falls by 1.18 (3.631 to 2.449). **Held.** The fixed teacher is not a valid baseline after training; TinyStories adaptation alone accounts for most of the drop.
+3. Fuzzy gap at the final step lower than at step 250: **held** (2.658 against 2.991 against the fixed teacher; the gap to the control also falls, 0.30 to 0.21).
+
+Reading. End-to-end fine-tuning closes most of the matching gap. The six-block replacement at the original parameter count goes from 0.52 nats behind the teacher (matching only) to 0.21 nats behind a fine-tuned original, on the same data and steps. The remaining gap is still open at step 2000 and falling, so more steps may close more of it. One seed, one schedule, one learning rate. The control shows that training the original on this data is the larger effect, so the fuzzy model's result should be read as "0.21 nats behind a fine-tuned original".
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.

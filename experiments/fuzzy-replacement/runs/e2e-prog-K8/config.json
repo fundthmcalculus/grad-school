@@ -1,0 +1,23 @@
+{
+  "ckpt_dir": "runs/pythia-all-prog-K8",
+  "rules": 8,
+  "control": false,
+  "steps": 2000,
+  "batch": 8,
+  "ctx": 256,
+  "lr": 3e-05,
+  "eval_every": 250,
+  "train_chars": 4000000,
+  "valid_chars": 400000,
+  "eval_windows": 32,
+  "seed": 0,
+  "name": null,
+  "device": "mps",
+  "mode": "e2e",
+  "teacher_ce": 3.631009101867676,
+  "start_ce": 4.151874542236328,
+  "train_windows": 3871,
+  "val_windows": 32,
+  "layer": "all",
+  "trainable_params": 14076208
+}

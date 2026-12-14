@@ -1,0 +1,18 @@
+{
+  "name": "e2e-control",
+  "state": "done",
+  "total": 2000,
+  "final": {
+    "step": 2000,
+    "stage": "final",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 2.4492021203041077,
+    "val_gap": -1.1818069815635681,
+    "elapsed": 172.1
+  },
+  "start_ce": 3.631009101867676,
+  "mode": "control",
+  "fuzzy_params": null,
+  "note": "same held-out windows as the matching runs; gap is against the fixed original teacher"
+}

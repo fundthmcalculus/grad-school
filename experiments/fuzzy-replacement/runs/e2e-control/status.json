@@ -1,0 +1,17 @@
+{
+  "state": "done",
+  "step": 2000,
+  "total": 2000,
+  "name": "e2e-control",
+  "val_ce_teacher": 3.631009101867676,
+  "last": {
+    "step": 2000,
+    "stage": "final",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 2.4492021203041077,
+    "val_gap": -1.1818069815635681,
+    "elapsed": 172.1
+  },
+  "updated": "2026-12-14T13:33:21"
+}
