@@ -318,6 +318,37 @@ Scoring:
 
 Reading. End-to-end fine-tuning closes most of the matching gap. The six-block replacement at the original parameter count goes from 0.52 nats behind the teacher (matching only) to 0.21 nats behind a fine-tuned original, on the same data and steps. The remaining gap is still open at step 2000 and falling, so more steps may close more of it. One seed, one schedule, one learning rate. The control shows that training the original on this data is the larger effect, so the fuzzy model's result should be read as "0.21 nats behind a fine-tuned original".
 
+## Pre-registered predictions: ResNet-18 classifier head replacement (registered before the run)
+
+Setup. Pretrained torchvision ResNet-18 (IMAGENET1K_V1, pinned in `MODELS.md`). The 100 classes of the mini-ImageNet test split (5,000 ImageNet-validation images, 50 per class) are the task. The teacher head is the 512→1000 linear layer restricted to those 100 classes; top-1 is over the 100. Replaced component: that head, as a TSK block (512 → 100, dense consequents) with K ∈ {1, 2, 4, 8}. K=1 is an affine map, the count-matched control with no fuzzy structure. Original head: 51,300 parameters; K=1 adds centers and widths; K=8 is about 8× the original.
+
+Fit/test split. The 5,000 images are split 25/25 per class (seeded). Matching uses only the teacher's 100 logits on the fit half, never labels. Accuracy and agreement are measured on the held-out half. Both halves come from the same downloaded test split, so this is not an independent split from the source data; it is disclosed as a limitation.
+
+Predictions:
+0. **Sanity: teacher restricted top-1 on the held-out half is at least 0.85** (75%). If not, the label mapping is wrong and nothing downstream is reported.
+1. **K=2 head is within 2 points of the teacher's top-1** (50%).
+2. **K=1 (affine) head is at least 1 point below K=2** (60%). Fuzzy structure should help at equal-ish parameter count, which is a weak test since K=2 is about twice the parameters.
+3. **K=8 agreement with the teacher's predictions is at least 0.95** (50%).
+
+**Results (seed 0; 2,500 held-out images; teacher 100-class head top-1 = 0.8824):**
+
+| K | params | top-1 | drop vs teacher | agreement with teacher | fit CKA |
+|---|---|---|---|---|---|
+| 1 (affine) | 51,813 (≈ original 51,300) | 0.8828 | −0.0004 | 0.9896 | 0.9999 |
+| 2 | 103,626 (2.0×) | 0.8812 | +0.0012 | 0.9952 | 0.9999 |
+| 4 | 207,252 (4.0×) | 0.8816 | +0.0008 | 0.9948 | 0.9999 |
+| 8 | 414,504 (8.0×) | 0.8816 | +0.0008 | 0.9956 | 1.0000 |
+
+Scoring:
+0. Sanity: teacher top-1 0.882 ≥ 0.85. **Held** (the label mapping is correct).
+1. K=2 within 2 points of the teacher: drop 0.0012. **Held.**
+2. K=1 at least 1 point below K=2: K=1 is 0.0016 *higher*. **Missed.**
+3. K=8 agreement ≥ 0.95: 0.9956. **Held.**
+
+Reading. This test cannot show a benefit from fuzziness, and the miss is why. The teacher head is already linear in the pooled features, so the affine K=1 block represents it exactly, and every K recovers nearly the same map. Agreement rises slightly with K (0.990 to 0.996), but top-1 does not change beyond noise. The honest conclusion is that a linear head is the wrong place to test a fuzzy replacement. A meaningful ResNet test needs a nonlinear component inside the network, such as a residual block in layer 3 or 4, where a linear-only replacement cannot match the teacher exactly.
+
+Limitations. The fit and held-out halves come from the same downloaded test split. Fitting uses only teacher logits, but the images are shared. A cleaner version would fit on ImageNet training images (a train shard of `timm/mini-imagenet` is about 485 MB and needs approval). Results are one seed.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
