@@ -65,6 +65,16 @@ Progressive K = 8 at ten seeds (0.529) matches its seed-0 value closely, so the 
 4. **Progressive beats independent.** At every rule count tested the progressive schedule has the smaller gap. At K = 4 this holds on all ten seeds.
 5. **Layer depth matters for one block, but only weakly for dense.** At K = 8 the single-block gaps lie between 0.04 and 0.08 across layers 1, 3 and 5. Layers 0, 2 and 4 are untested.
 
+## Addendum: alternatives and end-to-end fine-tuning
+
+**Cheaper consequents (seed 0, six blocks, progressive).** Low-rank consequents get close to dense at matched parameters (rank 32, K = 16: 0.60 against dense K = 8 at 0.52), but worsen quickly as rank falls. Diagonal consequents are much worse: 0.17 for one block at layer 3 (ten seeds, sd 0.004, against 0.04 for dense), and the penalty grows with depth (0.47 at layer 5, against 0.06 for dense). The all-six diagonal gap is 4.46.
+
+**Membership functions (layer 3, K = 8, seed 0).** Gaussian 0.042, Cauchy 0.063, learned generalized bell 0.056. Gaussian stays.
+
+**End-to-end fine-tuning (K = 8 progressive checkpoints, seed 0, 2,000 steps, lr 3e-5).** The spliced model starts at 0.52 nats behind the original. Fine-tuning every parameter brings it to 0.21 nats behind a control: the original model fine-tuned with the same schedule (2.66 against 2.45 held-out cross-entropy). The fixed-teacher baseline is not valid after training. The original alone falls from 3.63 to 2.45 on TinyStories, so most of the fine-tuned improvement reflects adaptation, not replacement. The remaining gap was still falling at step 2000. One seed and one learning rate; no sweep.
+
+Scoring against registered predictions: the sanity check held, and so did the control and final-step predictions. The prediction that the fine-tuned gap would be below 0.2 nats missed by 0.009 against the proper control. It is recorded as missed; an earlier draft of that prediction compared against the fixed teacher, which made it look like a pass.
+
 ## Caveats
 
 - **Matching is not the task.** The training loss matches activations. The held-out gap is the task measure. A high CKA does not guarantee a small gap (see the diagonal results, which had CKA 0.98 and a large gap).
