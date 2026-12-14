@@ -1,0 +1,21 @@
+{
+  "name": "single-L3-diag-K128",
+  "state": "done",
+  "total": 4000,
+  "final": {
+    "step": 4000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.857374131679535,
+    "val_gap": 0.22636502981185913,
+    "elapsed": 109.8
+  },
+  "teacher_mlp_params": 131712,
+  "fuzzy_params": 49280,
+  "schedule": "progressive",
+  "layers_replaced": [
+    3
+  ],
+  "note": "all listed MLPs replaced; attention untouched; held-out CE on the same windows as pythia_stage.py"
+}

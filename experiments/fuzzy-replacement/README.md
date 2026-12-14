@@ -208,6 +208,31 @@ Scoring:
 
 Reading. At matched parameters, dense consequents beat low-rank by 0.08 nats, and low-rank at r=32 is close to dense. Low-rank loses a lot of accuracy when cut to r=8 or r=16. Diagonal consequents are far worse, even though their training CKA is high (0.98). A plausible explanation is that CKA is invariant to scale, so the diagonal blocks can match the directions of the MLP output while getting its magnitude wrong, and the error compounds across six blocks. That is a hypothesis. One way to test it is a single-block diagonal run, which would show whether the problem is capacity or compounding. I have not run that test.
 
+## Pre-registered predictions: single-block diagonal test (registered before the run)
+
+Question: is the diagonal failure a capacity limit, or does it compound across the six blocks? Test: diagonal consequent in **one** block (layer 3 only), seed 0, the same settings as the single-block runs. Reference single-block dense results: K=4 gap 0.068 (ten seeds), K=8 gap 0.042 (ten seeds).
+
+1. **Single-block diagonal K=320 (0.94× of one MLP) has a gap below 0.2 nats** (65%). If so, the all-six failure is mostly compounding, not capacity.
+2. **Single-block diagonal K=320 has a gap above 0.042** (the dense K=8 single-block value) (80%).
+3. **Single-block diagonal K=128 (0.37×) has a gap below 0.1 nats** (55%).
+
+If prediction 1 holds and the all-six diagonal gap is still about 4.5, the compounding explanation is supported and the next step is a single-block test on other layers. If prediction 1 fails, capacity is the more likely cause.
+
+**Results (seed 0, layer 3 only, 4000 steps; `single-L3-diag-*`):**
+
+| block | params | gap (nats) | train CKA | rel. MSE |
+|---|---|---|---|---|
+| diagonal K=320 | 123,200 (0.94×) | **0.168** | 0.969 | 0.097 |
+| diagonal K=128 | 49,280 (0.37×) | 0.226 | 0.961 | 0.121 |
+| dense K=8 (ten-seed mean, reference) | 133,128 (1.01×) | 0.042 | — | — |
+
+Scoring:
+1. Diagonal K=320 single-block gap 0.168 is below 0.2: **right**.
+2. It is above 0.042: **right**.
+3. Diagonal K=128 single-block gap 0.226 is above 0.1, not below: **wrong**.
+
+Reading. A single diagonal block is already about four times worse than a dense block at the same budget (0.17 vs 0.04). So the diagonal form has a capacity cost on its own, and this is not only a compounding effect. The all-six gap of 4.46 is much larger than six single-block costs added together (roughly 6 × 0.17 ≈ 1.0), so errors also compound across blocks, and more than additively. Both explanations hold to some degree. Single-block tests on the other layers, and a ten-seed check on this block, are the next steps if this line is pursued.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.

@@ -1,0 +1,17 @@
+{
+  "state": "done",
+  "step": 4000,
+  "total": 4000,
+  "name": "single-L3-diag-K128",
+  "val_ce_teacher": 3.631009101867676,
+  "last": {
+    "step": 4000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 3.857374131679535,
+    "val_gap": 0.22636502981185913,
+    "elapsed": 109.8
+  },
+  "updated": "2026-12-14T09:19:49"
+}
