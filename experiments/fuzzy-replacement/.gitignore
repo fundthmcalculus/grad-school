@@ -6,3 +6,4 @@ __pycache__/
 runs/**/*.pt
 runs/*.stdout
 dashboard.html
+resnet_dashboard.html
