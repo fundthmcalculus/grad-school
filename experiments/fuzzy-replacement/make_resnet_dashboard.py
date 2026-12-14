@@ -65,12 +65,12 @@ ul.plain { margin: 0; padding-left: 18px; } ul.plain li { margin: 4px 0; }
     <h2>Top-1 on the held-out half, after each stage</h2>
     <p class="muted" style="margin:4px 0 8px;font-size:.85rem">Blocks are replaced from the last (layer4.1) back to the first (layer1.0). Dashed line: teacher 100-class top-1.</p>
     <div id="chart"></div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>replaced model</span><span><i style="background:var(--teacher)"></i>teacher</span></div>
+    <div class="legend"><span><i style="background:var(--teacher)"></i>teacher</span><span id="legend" style="display:contents"></span></div>
   </section>
   <section class="panel">
     <h2>Stages</h2>
     <div class="table-wrap" style="margin-top:8px"><table>
-      <thead><tr><th>stage</th><th>block</th><th>fuzzy params</th><th>teacher branch params</th><th>held branch CKA</th><th>held branch rel. MSE</th><th>top-1</th><th>drop</th><th>agreement</th></tr></thead>
+      <thead><tr><th>order</th><th>stage</th><th>fuzzy params</th><th>teacher branch params</th><th>held branch CKA</th><th>held branch rel. MSE</th><th>top-1</th><th>drop</th><th>agreement</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
   </section>
@@ -84,6 +84,55 @@ ul.plain { margin: 0; padding-left: 18px; } ul.plain li { margin: 4px 0; }
   </section>
 </main>
 <script id="data" type="application/json">/*DATA*/null</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent || "null");
+const NS = "http://www.w3.org/2000/svg";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = (x, d = 3) => (x === null || x === undefined) ? "—" : Number(x).toFixed(d);
+const el = (tag, attrs = {}, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
+function render(d) {
+  const series = d.series || [];
+  const T = d.teacher_top1;
+  const n = d.n_blocks || 8;
+  const colors = [css("--accent"), css("--warn")];
+  const all = series.flatMap(s => s.stages);
+  const last = all.length ? series.map(s => s.stages[s.stages.length - 1]).filter(Boolean) : [];
+  document.getElementById("status").textContent = series.map(s => `${s.label}: ${s.stages.length} of ${n}`).join(" · ");
+  const kpis = [["Teacher top-1", fmt(T, 4)]];
+  for (const s of series) {
+    const l = s.stages[s.stages.length - 1];
+    kpis.push([s.label + " final top-1", l ? fmt(l.top1, 4) : "—"]);
+  }
+  document.getElementById("kpis").replaceChildren(...kpis.map(([l, v]) => { const div = document.createElement("div"); div.className = "kpi"; div.innerHTML = '<div class="label"></div><div class="value"></div>'; div.children[0].textContent = l; div.children[1].textContent = v; return div; }));
+  const W = 620, H = 260, m = { l: 52, r: 16, t: 12, b: 28 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const ys = all.map(r => r.top1).concat([T]);
+  let y0 = Math.max(0, Math.min(...ys) - 0.03), y1 = Math.max(...ys) + 0.02;
+  const X = s => m.l + (s - 1) / (n - 1) * pw, Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * ph;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "top-1 after each stage, by replacement order" });
+  for (let i = 0; i <= 4; i++) { const v = y0 + (y1 - y0) * i / 4, yy = Y(v); svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: css("--rule") })); svg.appendChild(el("text", { x: m.l - 6, y: yy + 4, "text-anchor": "end", fill: css("--muted"), "font-size": 11 }, v.toFixed(2))); }
+  for (let s = 1; s <= n; s++) svg.appendChild(el("text", { x: X(s), y: H - 8, "text-anchor": "middle", fill: css("--muted"), "font-size": 11 }, s));
+  svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: Y(T), y2: Y(T), stroke: css("--teacher"), "stroke-dasharray": "5 4", "stroke-width": 2 }));
+  series.forEach((s, i) => {
+    if (!s.stages.length) return;
+    const c = colors[i % colors.length];
+    svg.appendChild(el("polyline", { points: s.stages.map(r => `${X(r.stage)},${Y(r.top1)}`).join(" "), fill: "none", stroke: c, "stroke-width": 2.5, "stroke-linejoin": "round" }));
+    for (const r of s.stages) svg.appendChild(el("circle", { cx: X(r.stage), cy: Y(r.top1), r: 4, fill: c }));
+  });
+  document.getElementById("chart").replaceChildren(svg);
+  const leg = document.getElementById("legend");
+  leg.replaceChildren(...series.map((s, i) => { const sp = document.createElement("span"); const ic = document.createElement("i"); ic.style.background = colors[i % colors.length]; sp.appendChild(ic); sp.appendChild(document.createTextNode(s.label)); return sp; }));
+  const rows = [];
+  for (const s of series) for (const r of s.stages) rows.push([s.label, r]);
+  document.getElementById("rows").replaceChildren(...rows.map(([lab, r]) => {
+    const tr = document.createElement("tr");
+    const cells = [lab, `${r.stage}. ${r.name}`, r.params.toLocaleString(), r.teacher_branch_params.toLocaleString(), fmt(r.held_branch_cka, 4), fmt(r.held_branch_rel_mse, 4), fmt(r.top1, 4), fmt(r.drop_vs_teacher, 4), fmt(r.agreement_with_teacher, 4)];
+    cells.forEach((c, i) => { const td = document.createElement("td"); td.textContent = c; if (i > 1) td.className = "num"; tr.appendChild(td); });
+    return tr;
+  }));
+}
+try { render(D || {}); } catch (e) { document.body.insertAdjacentHTML("afterbegin", "<p style='padding:16px;color:var(--warn)'>Could not render: " + String(e) + "</p>"); }
+</script>
 <script>
 const D = JSON.parse(document.getElementById("data").textContent || "null");
 const NS = "http://www.w3.org/2000/svg";
@@ -133,16 +182,25 @@ try { render(D || {}); } catch (e) { document.body.insertAdjacentHTML("afterbegi
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default="resnet-seq")
+    ap.add_argument("--runs", nargs="+", default=["resnet-seq", "resnet-seq-front"],
+                    help="run directories under runs/; each becomes one series")
     args = ap.parse_args()
-    src = HERE / "runs" / args.run / "stages.json"
-    data = json.loads(src.read_text())
-    cfg = json.loads((HERE / "runs" / args.run / "config.json").read_text())
-    data["n_blocks"] = cfg.get("n_blocks", 8)
+    series, teacher, n_blocks = [], None, 8
+    for name in args.runs:
+        d = HERE / "runs" / name
+        if not (d / "stages.json").exists():
+            continue
+        s = json.loads((d / "stages.json").read_text())
+        cfg = json.loads((d / "config.json").read_text())
+        teacher = s["teacher_top1"]
+        n_blocks = cfg.get("n_blocks", n_blocks)
+        label = "back-to-front" if "front" not in name else "front-to-back"
+        series.append(dict(label=label, run=name, stages=s["stages"]))
+    data = dict(teacher_top1=teacher, n_blocks=n_blocks, series=series)
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     out = HERE / "resnet_dashboard.html"
     out.write_text(PAGE.replace("/*DATA*/null", payload))
-    print(f"wrote {out} stages={len(data['stages'])}")
+    print(f"wrote {out} series={[s['label'] + ':' + str(len(s['stages'])) for s in series]}")
 
 
 if __name__ == "__main__":

@@ -96,6 +96,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--name", default="resnet-seq")
+    ap.add_argument("--order", choices=["back", "front"], default="back",
+                    help="back: layer4.1 first (previous run); front: layer1.0 first (progressive forward)")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -156,10 +158,13 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     stages = []
     config = dict(vars(args), device=device, teacher_top1=teacher_acc, n_blocks=n,
-                  order="back-to-front (layer4.1 first)", fit=int(len(fit_idx)), test=int(len(test_idx)))
+                  order_label=("back-to-front (layer4.1 first)" if args.order == "back"
+                               else "front-to-back (layer1.0 first, progressive)"),
+                  fit=int(len(fit_idx)), test=int(len(test_idx)))
     (out / "config.json").write_text(json.dumps(config, indent=2))
 
-    for idx in range(n - 1, -1, -1):
+    order = list(range(n - 1, -1, -1)) if args.order == "back" else list(range(n))
+    for stage_no, idx in enumerate(order, start=1):
         tb = teacher_blocks[idx]
         fb = FuzzyBlock(tb, rules=args.rules).to(device)
         fb.fuzzy.train()
@@ -205,7 +210,7 @@ def main() -> None:
             held_rel = ((prd2 - tgt2).pow(2).mean() / tgt2.pow(2).mean()).item()
         blocks[idx] = fb
         acc, agree, _ = eval_model()
-        row = dict(stage=n - idx, block=idx, name=f"layer{idx // 2 + 1}.{idx % 2}", params=n_params,
+        row = dict(stage=stage_no, block=idx, name=f"layer{idx // 2 + 1}.{idx % 2}", params=n_params,
                    teacher_branch_params=teacher_params, held_branch_cka=held_cka, held_branch_rel_mse=held_rel,
                    top1=acc, drop_vs_teacher=teacher_acc - acc, agreement_with_teacher=agree,
                    replaced=sorted(i for i in range(n) if isinstance(blocks[i], FuzzyBlock)))

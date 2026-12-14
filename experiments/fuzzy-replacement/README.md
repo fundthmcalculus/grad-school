@@ -384,6 +384,36 @@ Possible causes, not yet tested: (a) K = 2 is too few rules to represent a nonli
 
 Limitations. Held-out and fit halves come from the same test split. One seed. The branch parameter count for layer4 blocks is approximately count-matched, but these are dense consequents over 9·C inputs, so the affine part alone is large.
 
+## Pre-registered predictions: front-to-back (progressive forward) ResNet-18 replacement (registered before the run)
+
+Same blocks, K = 2, 1500 steps, same split and seed as the back-to-front run (teacher 0.8824). The order is now layer1.0 first. Each block is fitted to the teacher's branch on the input from the already-replaced prefix, so the fit can correct upstream error.
+
+1. **Final top-1 (all eight replaced) is at least 0.3 higher than back-to-front's 0.217** (70%).
+2. **After stage 1 (layer1.0), top-1 is at least 0.87** (55%).
+3. **Final top-1 is at least 0.5** (45%). Full replacement still costs a lot at K = 2.
+4. **Top-1 falls monotonically across stages, allowing 0.5 points of noise per stage** (65%).
+
+**Results (seed 0, K = 2, 1500 steps per block; teacher top-1 0.8824):**
+
+| stage | block | held branch CKA | held rel. MSE | top-1 | agreement |
+|---|---|---|---|---|---|
+| 1 | layer1.0 | 0.916 | 0.134 | 0.851 | 0.899 |
+| 2 | layer1.1 | 0.814 | 0.213 | 0.772 | 0.797 |
+| 3 | layer2.0 | 0.860 | 0.256 | 0.725 | 0.746 |
+| 4 | layer2.1 | 0.820 | 0.181 | 0.638 | 0.651 |
+| 5 | layer3.0 | 0.897 | 0.248 | 0.510 | 0.521 |
+| 6 | layer3.1 | 0.846 | 0.180 | 0.376 | 0.377 |
+| 7 | layer4.0 | 0.909 | 0.269 | 0.248 | 0.247 |
+| 8 | layer4.1 | 0.887 | 0.249 | 0.167 | 0.168 |
+
+Scoring:
+1. Final top-1 at least 0.3 above back-to-front (0.217): final 0.167, which is 0.05 *below* it. **Missed.**
+2. After stage 1, top-1 ≥ 0.87: 0.851. **Missed.**
+3. Final top-1 ≥ 0.5: 0.167. **Missed.**
+4. Monotone decline within 0.5 points per stage: **held.**
+
+Reading. Ordering does not fix the problem. The progressive fit was supposed to let each block correct upstream error, but per-block fits stay at CKA 0.81–0.92 with relative MSE 0.13–0.27, and the errors still compound. The two orders end within 5 points of each other. The per-block fit quality is the common bottleneck, so the next test should address fit capacity and training length (K = 8, longer training) on one block, before any further ordering comparison.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
