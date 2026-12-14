@@ -122,6 +122,42 @@ Ten-seed runs use `run_all_seeds.sh`. The independent runs were first written un
 
 Reading: replacing one block costs about 2%, and replacing all six costs about 20%. The loss compounds across blocks, so the single-block result does not extrapolate linearly to full replacement.
 
+## Pre-registered predictions: parameter sweep, all six MLPs (registered before any K ≠ 4 all-six run)
+
+Parameter count per block is K · 16,641 (d = 128: A_k 16,384, b_k 128, centers 128, log-width 1). The original MLP has 131,712. So K = 8 (133,128 per block, +1.1%) is the count-matched point; K = 2, 8, 16 run for both schedules, seed 0, 2,000 steps per block. K = 4 is the existing run.
+
+1. **Progressive K = 8 has a gap at least 0.2 nats below progressive K = 4 (0.72)** (60%).
+2. **Progressive gap falls monotonically with K** over K = 2, 4, 8, 16 (60%).
+3. **Progressive K = 8 stays above 0.3 nats**: matching the parameter count does not close the gap (65%).
+4. **Progressive is below independent at every K tested** (70%).
+
+If any of these holds, the matched-count configuration gets ten seeds before it is reported.
+
+**Results (seed 0; teacher 3.631; "params" = total over six blocks, teacher total 790,272):**
+
+| K | params per block | total params / teacher | progressive gap | independent gap |
+|---|---|---|---|---|
+| 2 | 33,282 | 0.25× | 0.915 (25.2%) | 1.016 (28.0%) |
+| 4 | 66,564 | 0.51× | 0.721 (19.9%) | 0.774 (21.3%) |
+| **8** | 133,128 | **1.01×** | **0.521 (14.3%)** | 0.575 (15.8%) |
+| 16 | 266,256 | 2.02× | 0.391 (10.8%) | 0.433 (11.9%) |
+
+Scoring:
+1. Progressive K=8 is 0.2001 below K=4 at the level of the table: the drop is 0.7208 − 0.5209 = 0.1999, **missed the 0.2 threshold by 0.0001** (scored wrong on the letter).
+2. Progressive gap falls monotonically with K: **right**.
+3. Progressive K=8 stays above 0.3 nats (0.52): **right**.
+4. Progressive is below independent at every K tested: **right**.
+
+Reading: matching the parameter count (K = 8, 1.01×) brings the all-six gap from about 20% to about 14% of teacher loss, but does not close it. Doubling again to 2× gets to about 11%. The gap keeps shrinking with parameters, with diminishing returns, and the progressive schedule stays ahead of independent at every size.
+
+Ten seeds for progressive K=8 (`run_prog_k8_seeds.sh`) were triggered by predictions 2–4 holding, per the registration above.
+
+**Ten-seed result, progressive K = 8 (seeds 0–9):** mean gap **0.529** nats (sd 0.016; range 0.501–0.559; 14.6% of teacher). Per seed: 0.521, 0.533, 0.559, 0.545, 0.501, 0.531, 0.539, 0.515, 0.528, 0.519.
+
+Against the ten-seed progressive K = 4 mean (0.701), K = 8 is 0.17 nats lower, not the 0.2 the seed-0 prediction assumed, so prediction 1 is scored as missed on the ten-seed comparison as well. Prediction 3 (stays above 0.3) holds on every seed. The seed-0 numbers in the table above were representative: the ten-seed mean differs from seed 0 by 0.008 nats.
+
+Seed 5 through seed 9 ran slowly for several hours while the Mac was under load from another job and a security agent; that did not change the results. The seed runs are identical in configuration apart from the seed.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
