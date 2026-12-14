@@ -1,0 +1,17 @@
+{
+  "state": "done",
+  "step": 12000,
+  "total": 12000,
+  "name": "pythia-all-prog-diag-K320",
+  "val_ce_teacher": 3.631009101867676,
+  "last": {
+    "step": 12000,
+    "stage": "all",
+    "layer": "all",
+    "val_ce_teacher": 3.631009101867676,
+    "val_ce_fuzzy": 8.092140793800354,
+    "val_gap": 4.461131691932678,
+    "elapsed": 566.3
+  },
+  "updated": "2026-12-14T08:31:18"
+}

@@ -5,8 +5,15 @@ Inference (per token x in R^d):
     wbar_k(x)    = firing_k(x) / sum_j firing_j(x)            normalized (fuzzy partition, sums to 1)
     y(x)         = sum_k wbar_k(x) * (A_k x + b_k)            linear consequent per rule
 
-The normalization is computed in log space with a softmax, so the partition is numerically stable.
-With K = 1 the block is an affine map, which is the sanity check in test_fuzzy.py.
+Consequent parameterizations (all share the Gaussian partition above):
+    dense     A_k is a full d_out x d_in matrix.                    K * (d_out*d_in + d_out) params
+    lowrank   A_k = U_k V_k^T with U_k in R^{d_out x r}, V_k in R^{r x d_in}.
+                                                                    K * (r*(d_out+d_in) + d_out) params
+    diag      A_k = diag(a_k), elementwise scaling (needs d_out == d_in).
+                                                                    K * (2*d_out) params
+
+Centers and widths cost K*(d_in + 1) in every case. The normalization is a softmax over log-firing values,
+so the partition is numerically stable. With K = 1 and the dense consequent the block is an affine map.
 """
 
 from __future__ import annotations
@@ -18,18 +25,40 @@ from torch import nn
 
 
 class TSKFuzzyFFN(nn.Module):
-    def __init__(self, d_in: int, d_out: int, n_rules: int, init_scale: float = 0.02) -> None:
+    def __init__(
+        self,
+        d_in: int,
+        d_out: int,
+        n_rules: int,
+        consequent: str = "dense",
+        rank: int = 8,
+        init_scale: float = 0.02,
+    ) -> None:
         super().__init__()
+        if consequent not in {"dense", "lowrank", "diag"}:
+            raise ValueError(f"unknown consequent {consequent!r}")
+        if consequent == "diag" and d_in != d_out:
+            raise ValueError("diagonal consequent needs d_in == d_out")
         self.d_in = d_in
         self.d_out = d_out
         self.n_rules = n_rules
+        self.consequent = consequent
+        self.rank = rank
         # Rule centers in input space. Hidden states from a LayerNorm have roughly unit scale per dim.
         self.centers = nn.Parameter(torch.randn(n_rules, d_in))
         # One width per rule, initialised so that a typical squared distance (~2 d) is inside the membership.
         self.log_sigma = nn.Parameter(torch.full((n_rules,), 0.5 * math.log(d_in)))
-        # Linear consequents: A_k (d_out x d_in) and b_k (d_out).
-        self.A = nn.Parameter(init_scale * torch.randn(n_rules, d_out, d_in))
+        # Consequent bias, one vector per rule.
         self.b = nn.Parameter(torch.zeros(n_rules, d_out))
+        if consequent == "dense":
+            self.A = nn.Parameter(init_scale * torch.randn(n_rules, d_out, d_in))
+        elif consequent == "lowrank":
+            # Product of two factors has entry std init_scale when each factor has std (init_scale^0.5) * r^-0.25.
+            std = (init_scale ** 0.5) * rank ** -0.25
+            self.U = nn.Parameter(std * torch.randn(n_rules, d_out, rank))
+            self.V = nn.Parameter(std * torch.randn(n_rules, rank, d_in))
+        else:  # diag
+            self.a = nn.Parameter(init_scale * torch.randn(n_rules, d_out))
 
     def membership_weights(self, x: torch.Tensor) -> torch.Tensor:
         """Normalized rule weights wbar, shape (..., K); they sum to 1 over the last axis."""
@@ -40,11 +69,19 @@ class TSKFuzzyFFN(nn.Module):
         wbar = torch.softmax(log_fire, dim=-1)
         return wbar.reshape(*x.shape[:-1], self.n_rules)
 
+    def _local(self, flat: torch.Tensor) -> torch.Tensor:
+        """Per-rule consequent outputs, shape (N, K, d_out)."""
+        if self.consequent == "dense":
+            return torch.einsum("koi,ni->nko", self.A, flat) + self.b.unsqueeze(0)
+        if self.consequent == "lowrank":
+            proj = torch.einsum("kri,ni->nkr", self.V, flat)
+            return torch.einsum("kor,nkr->nko", self.U, proj) + self.b.unsqueeze(0)
+        return self.a.unsqueeze(0) * flat.unsqueeze(1) + self.b.unsqueeze(0)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         wbar = self.membership_weights(x)  # (..., K)
         flat = x.reshape(-1, self.d_in)  # (N, d_in)
-        # per-rule consequent outputs (N, K, d_out)
-        local = torch.einsum("koi,ni->nko", self.A, flat) + self.b.unsqueeze(0)
+        local = self._local(flat)
         wflat = wbar.reshape(-1, self.n_rules)
         y = torch.einsum("nk,nko->no", wflat, local)
         return y.reshape(*x.shape[:-1], self.d_out)

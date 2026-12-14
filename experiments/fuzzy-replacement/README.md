@@ -158,6 +158,56 @@ Against the ten-seed progressive K = 4 mean (0.701), K = 8 is 0.17 nats lower, n
 
 Seed 5 through seed 9 ran slowly for several hours while the Mac was under load from another job and a security agent; that did not change the results. The seed runs are identical in configuration apart from the seed.
 
+## Pre-registered predictions: cheaper consequent parameterizations (registered before any run of these)
+
+Two cheaper consequents replace the dense `A_k` (still the same Gaussian partition, all six MLPs, progressive schedule, seed 0, 2,000 steps per block):
+- **low-rank** `A_k = U_k V_k^T`, rank r: K · (256r + 257) params per block.
+- **diagonal** `A_k = diag(a_k)`: K · 385 params per block.
+
+Budgets against the original MLP's 131,712 per block (per-block ratio in brackets):
+
+| config | params per block | ratio |
+|---|---|---|
+| dense K=8 (existing, seed 0 gap 0.521) | 133,128 | 1.01× |
+| low-rank r=32, K=16 | 135,184 | 1.03× |
+| low-rank r=8, K=64 | 147,520 | 1.12× |
+| diagonal K=320 | 123,200 | 0.94× |
+| low-rank r=16, K=16 | 69,808 | 0.53× |
+| diagonal K=128 | 49,280 | 0.37× |
+| low-rank r=8, K=16 | 36,880 | 0.28× |
+
+Predictions:
+1. **Low-rank r=32, K=16 has a gap within 0.05 of dense K=8 (≤ 0.57)** (50%).
+2. **Diagonal K=320 (0.94×) has a larger gap than low-rank r=32, K=16** (65%).
+3. **Low-rank r=8, K=16 (0.28×) has a gap above 0.6** (60%).
+4. **Diagonal K=128 (0.37×) has a gap above 0.7** (55%).
+5. **At about 1× budget, no alternative beats dense K=8 (0.521) by more than 0.02 nats** (65%).
+
+Scoring is on seed 0. Any config that scores as predicted gets ten seeds before it is reported.
+
+**Results (seed 0, progressive, all six MLPs; `run_cheap_screen.sh`):**
+
+| config | params per block / teacher | gap (nats) | last-block train CKA | last-block train rel. MSE |
+|---|---|---|---|---|
+| dense K=8 (reference) | 1.01× | 0.521 | 0.995 | 0.022 |
+| low-rank r=32, K=16 | 1.03× | 0.601 | 0.996 | 0.026 |
+| low-rank r=8, K=64 | 1.12× | 0.696 | — | — |
+| low-rank r=16, K=16 | 0.53× | 0.756 | — | — |
+| low-rank r=8, K=16 | 0.28× | 0.936 | — | — |
+| diagonal K=320 | 0.94× | 4.461 | 0.983 | 0.102 |
+| diagonal K=128 | 0.37× | 3.691 | — | — |
+
+(The dense K=4 reference is 0.721 at 0.51×. "—" means that run didn't log the last-block fit values in this summary; they are in `log.jsonl`.)
+
+Scoring:
+1. Low-rank r=32, K=16 has gap 0.601, **not** within 0.05 of dense K=8 (needed ≤ 0.57). Missed by 0.03: **wrong**.
+2. Diagonal K=320 (4.46) is above low-rank r=32, K=16 (0.60): **right**.
+3. Low-rank r=8, K=16 (0.94) is above 0.6: **right**.
+4. Diagonal K=128 (3.69) is above 0.7: **right**.
+5. At about 1× budget, nothing beats dense K=8 by more than 0.02 (both low-rank r=32 and diagonal K=320 are worse): **right**.
+
+Reading. At matched parameters, dense consequents beat low-rank by 0.08 nats, and low-rank at r=32 is close to dense. Low-rank loses a lot of accuracy when cut to r=8 or r=16. Diagonal consequents are far worse, even though their training CKA is high (0.98). A plausible explanation is that CKA is invariant to scale, so the diagonal blocks can match the directions of the MLP output while getting its magnitude wrong, and the error compounds across six blocks. That is a hypothesis. One way to test it is a single-block diagonal run, which would show whether the problem is capacity or compounding. I have not run that test.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
