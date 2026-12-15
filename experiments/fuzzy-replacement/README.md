@@ -449,6 +449,62 @@ Scoring:
 
 Reading. The failure is not capacity. Eight times more rules leaves the fit where it was, so the membership partition is not separating the inputs in a useful way. The most likely cause is that the Gaussian memberships over 4,608-dimensional patch inputs are close to uniform, so every rule contributes about the same linear map. That is a hypothesis; I have not measured the membership weights. Testing it would mean checking the spread of the normalized weights across inputs for a trained block, and it is the natural next step.
 
+## Membership-spread check, layer4.1, K = 8 (predictions registered AFTER launch; the runs had already started)
+
+Question: are the Gaussian memberships over the 4,608-dimensional patch inputs nearly uniform, so every rule contributes about the same linear map? Measured on held-out tokens of a block trained with the individual objective (1500 steps). Uniform weights give max-weight 0.125 and entropy log 8 = 2.08 nats. Width scales: 1 (current, sqrt(d) initial width), 0.25 and 0.1.
+
+Predictions (made after launch, so weaker evidence than a pre-registration):
+1. **At width scale 1, mean max-weight is between 0.15 and 0.35, and entropy is at least 0.9 × log 8** (60%): the partition is close to uniform.
+2. **Narrower width raises mean max-weight by at least 0.1** (60%).
+3. **Narrower width raises held CKA by at least 0.03 over 0.756** (35%).
+
+**Result of the membership-spread check (logged after the run).** Measured on 256 held-out images, layer4.1, K = 8:
+
+| width scale | held CKA | rel. MSE | mean max-weight | entropy (nats; uniform 2.08) | std of weights across tokens |
+|---|---|---|---|---|---|
+| 1 (current) | 0.756 | 0.516 | 0.341 | 1.14 | 0.0001 |
+| 0.25 | 0.759 | 0.504 | 1.000 | 0.004 | 0.0000 |
+| 0.1 | 0.755 | 0.523 | 1.000 | 0.002 | 0.0000 |
+
+Scoring of the post-launch predictions:
+1. At scale 1, max-weight in [0.15, 0.35] and entropy ≥ 1.87: max-weight 0.341 is in range, but entropy 1.14 is not. **Missed.**
+2. Narrower width raises max-weight by ≥ 0.1: 0.34 → 1.00. **Held.**
+3. Narrower width raises held CKA by ≥ 0.03: +0.003. **Missed.**
+
+Reading. The memberships do not respond to the input. The weights vary by about 1e-4 across tokens at the default width, and at narrower widths every token selects the same rule. The block therefore computes a fixed linear map, whichever width is used. That accounts for the flat K-dependence and matches the linear bound.
+
+## Standardized-input check (layer4.1, K = 8; predictions registered before the run)
+
+Hypothesis: the patch features are large and non-negative, so the input-dependent part of the distance is swamped by the width. Standardizing each feature with fit-set mean and standard deviation should let the memberships respond to the input.
+
+1. **Standardized inputs: weight std across tokens is at least 0.01** (60%).
+2. **Standardized inputs: held CKA is at least 0.80** (45%).
+
+**Result of the standardized-input check (logged after the run).** Standardized inputs, width scale 1: weight std across tokens 0.0100 (at the threshold; the input now matters); mean max-weight 0.139; entropy 2.075 against uniform 2.079; held CKA 0.773; relative MSE 0.470 (against 0.756 and 0.516 unstandardized).
+
+Scoring: 1 (std across tokens ≥ 0.01): **held, at the threshold.** 2 (held CKA ≥ 0.80): 0.773. **Missed.**
+
+Reading. Standardization makes the memberships respond to the input, but the partition is still almost flat across rules (entropy 2.075 of 2.079). The fit improves a little, and no more. The next idea is to sharpen the partition by narrowing the width on standardized inputs.
+
+## Sharpened partition on standardized inputs (layer4.1, K = 8; predictions registered before the run)
+
+Width scales 0.3 and 0.1 with standardized inputs.
+
+1. **Scale 0.3: entropy below 1.5 nats** (55%): the partition sharpens.
+2. **Scale 0.3: held CKA at least 0.80** (40%).
+
+**Result (logged after the run).** Standardized inputs, K = 8, layer4.1:
+
+| width scale | held CKA | rel. MSE | mean max-weight | entropy (uniform 2.079) | std across tokens |
+|---|---|---|---|---|---|
+| 1 | 0.773 | 0.470 | 0.139 | 2.075 | 0.0100 |
+| 0.3 | **0.792** | **0.439** | 0.221 | 1.997 | 0.0419 |
+| 0.1 | 0.768 | 0.483 | 0.491 | 1.413 | 0.1572 |
+
+Scoring: 1 (scale 0.3, entropy < 1.5): entropy 1.997. **Missed.** 2 (scale 0.3, CKA ≥ 0.80): 0.792. **Missed**, by 0.008.
+
+Reading. Narrowing the width on standardized inputs makes the partition input-dependent, and the best fit (scale 0.3, CKA 0.792) is the first case where the block beats the linear bound (CKA 0.752). Narrower still (0.1) makes the partition sharper but fits worse, so there is an interior optimum. The gain is small, and CKA is still well short of 0.95. Standardization and width help, but they don't make the block a good replacement on this layer yet.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
