@@ -96,6 +96,10 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--name", default="resnet-seq")
+    ap.add_argument("--standardize", action="store_true",
+                    help="z-score patch features per dimension, using statistics of the block's own input (fit half)")
+    ap.add_argument("--sigma-scale", type=float, default=1.0,
+                    help="multiplies the initial membership width of each block (1.0 = sqrt(d_in))")
     ap.add_argument("--blocks", type=int, nargs="+", default=None,
                     help="block indices (0..7) to replace, in this order; overrides --order")
     ap.add_argument("--rules-map", nargs="+", default=[],
@@ -164,7 +168,8 @@ def main() -> None:
     config = dict(vars(args), device=device, teacher_top1=teacher_acc, n_blocks=n,
                   order_label=("back-to-front (layer4.1 first)" if args.order == "back"
                                else "front-to-back (layer1.0 first, progressive)"),
-                  fit=int(len(fit_idx)), test=int(len(test_idx)))
+                  fit=int(len(fit_idx)), test=int(len(test_idx)),
+                  standardize=args.standardize, sigma_scale=args.sigma_scale)
     (out / "config.json").write_text(json.dumps(config, indent=2))
 
     if args.blocks is not None:
@@ -175,6 +180,23 @@ def main() -> None:
     for stage_no, idx in enumerate(order, start=1):
         tb = teacher_blocks[idx]
         fb = FuzzyBlock(tb, rules=rules_for.get(idx, args.rules)).to(device)
+        if args.standardize:
+            # statistics of the 3x3 patch features this block actually receives (current prefix, fit half)
+            with torch.no_grad():
+                toks = []
+                for i in range(0, 256, 64):
+                    xs = stem(net, batch_tensor(arr, fit_idx[i : i + 64], device))
+                    for blk in blocks[:idx]:
+                        xs = blk(xs)
+                    pat = F.unfold(xs, kernel_size=3, padding=1, stride=tb.conv1.stride[0])
+                    toks.append(pat.transpose(1, 2).reshape(-1, pat.shape[1]))
+                toks = torch.cat(toks)
+                mu, sd = toks.mean(0), toks.std(0).clamp_min(1e-6)
+            from diag_membership import StdWrap
+            fb.fuzzy = StdWrap(fb.fuzzy, mu, sd).to(device)
+        if args.sigma_scale != 1.0:
+            with torch.no_grad():
+                fb.fuzzy.log_sigma.add_(math.log(args.sigma_scale))
         fb.fuzzy.train()
         n_params = sum(p.numel() for p in fb.fuzzy.parameters())
         teacher_params = sum(p.numel() for p in tb.conv1.parameters()) + sum(p.numel() for p in tb.conv2.parameters())

@@ -1,0 +1,20 @@
+{
+  "rules": 2,
+  "steps": 1500,
+  "batch": 32,
+  "tokens": 4096,
+  "lr": 0.001,
+  "seed": 0,
+  "name": "resnet-seq-back-std03",
+  "standardize": true,
+  "sigma_scale": 0.3,
+  "blocks": null,
+  "rules_map": [],
+  "order": "back",
+  "device": "mps",
+  "teacher_top1": 0.8823999762535095,
+  "n_blocks": 8,
+  "order_label": "back-to-front (layer4.1 first)",
+  "fit": 2500,
+  "test": 2500
+}

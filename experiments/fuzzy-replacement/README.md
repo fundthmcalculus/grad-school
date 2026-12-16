@@ -505,6 +505,39 @@ Scoring: 1 (scale 0.3, entropy < 1.5): entropy 1.997. **Missed.** 2 (scale 0.3, 
 
 Reading. Narrowing the width on standardized inputs makes the partition input-dependent, and the best fit (scale 0.3, CKA 0.792) is the first case where the block beats the linear bound (CKA 0.752). Narrower still (0.1) makes the partition sharper but fits worse, so there is an interior optimum. The gain is small, and CKA is still well short of 0.95. Standardization and width help, but they don't make the block a good replacement on this layer yet.
 
+## Pre-registered predictions: sequential replacement with standardized inputs and width 0.3 (registered before the run)
+
+Same blocks, K = 2, 1500 steps, seed 0, teacher 0.8824. Changes from the unstandardized runs: each block's patch features are z-scored with statistics of its own input (fit half), and the initial membership width is 0.3 × sqrt(d_in). Compared with the earlier front-to-back run (stage 1 0.851, final 0.167) and back-to-front (stage 1 0.837, final 0.217).
+
+Predictions:
+1. **Front-to-back with standardization and width 0.3: stage 1 top-1 is at least 0.90** (35%).
+2. **Front-to-back: final top-1 is at least 0.40** (35%).
+3. **Front-to-back: every stage's top-1 is at least the earlier front-to-back run's value at that stage** (50%).
+4. **Back-to-front with standardization and width 0.3: final top-1 is at least 0.40** (30%).
+
+**Results (logged after the run; standardized inputs, width 0.3, K = 2, seed 0):**
+
+| stage | block | front-to-back: top-1 | front-to-back, earlier unstandardized: top-1 | back-to-front: top-1 |
+|---|---|---|---|---|
+| 1 | layer1.0 / layer4.1 | 0.873 | 0.851 | 0.850 |
+| 2 | layer1.1 / layer4.0 | 0.840 | 0.772 | 0.788 |
+| 3 | layer2.0 / layer3.1 | 0.784 | 0.725 | 0.749 |
+| 4 | layer2.1 / layer3.0 | 0.730 | 0.638 | 0.616 |
+| 5 | layer3.0 / layer2.1 | 0.604 | 0.510 | 0.519 |
+| 6 | layer3.1 / layer2.0 | 0.481 | 0.376 | 0.284 |
+| 7 | layer4.0 / layer1.1 | 0.320 | 0.248 | 0.281 |
+| 8 | layer4.1 / layer1.0 | **0.280** | 0.167 | **0.218** |
+
+Front-to-back held-out CKA per stage: 0.947, 0.833, 0.841, 0.811, 0.882, 0.832, 0.906, 0.877 (unstandardized: 0.916 down to 0.887).
+
+Scoring:
+1. Front-to-back stage 1 ≥ 0.90: 0.873. **Missed.**
+2. Front-to-back final ≥ 0.40: 0.280. **Missed.**
+3. Front-to-back: every stage at least the earlier value: **held** at all eight stages.
+4. Back-to-front final ≥ 0.40: 0.218. **Missed.**
+
+Reading. Standardization and width 0.3 help front-to-back consistently, by about 0.1 at the final stage (0.167 → 0.280), and at every stage. They do not help back-to-front (0.217 → 0.218), where the upstream error reaches the downstream fits too late. Full replacement is still far from the teacher: 28% against 88%. The gain is real but small, so the sequential replacement is not yet a usable model. The per-block fits are still CKA 0.81–0.95, below the 0.95 level I'd want. This is one seed.
+
 ## Caveats
 
 - **Single seed.** Nothing here is a claim until it has several seeds.
